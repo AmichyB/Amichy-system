@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ממלכת הבועות</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="theme-color" content="#140c3a">
+<meta name="description" content="הרפתקת מקלחת קסומה בעברית: מדברים עם פיית הבועות, מצילים יצורים קסומים ואוספים אבני חן.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amatic+SC:wght@700&family=Fredoka:wght@400;500;600&display=swap">
+<style>
+/* Layout: one full-screen stage. A painted night kingdom fills the back; the fairy's words and the big answer buttons sit on a glass shelf at the bottom, readable from across a bathroom. */
+:root{
+  color-scheme:dark;
+  --night:#140c3a; --plum:#3b1f6e; --glass:rgba(28,14,68,.78); --line:rgba(255,215,106,.45);
+  --ink:#fff8ff; --soft:#d9c9ff; --rose:#ff8fc7; --gold:#ffd76a; --aqua:#7fe3ff; --violet:#9b6bff;
+  --display:'Amatic SC','Fredoka','Arial Rounded MT Bold',system-ui,sans-serif;
+  --body:'Fredoka','Arial Rounded MT Bold','Arial Hebrew',system-ui,sans-serif;
+}
+html,body{height:100%;margin:0}
+[hidden]{display:none!important}
+body{background:var(--night);color:var(--ink);font-family:var(--body);overflow:hidden;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--aqua);outline-offset:3px}
+#app{position:relative;height:100%;overflow:hidden;direction:rtl}
+#sky{position:absolute;inset:0;width:100%;height:100%;display:block}
+
+.game{position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;padding-block:10px 14px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top{display:flex;align-items:center;gap:10px}
+.chip{background:var(--glass);border:1.5px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:600;font-size:18px;white-space:nowrap}
+.mission{flex:1;min-width:0;text-align:center;font-family:var(--display);font-size:clamp(26px,7vw,40px);line-height:1;color:var(--gold);text-shadow:0 2px 10px #000a}
+.x{background:var(--glass);border:1.5px solid var(--line);border-radius:50%;width:42px;height:42px;font-size:18px}
+
+.stage{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center}
+.fairy{position:absolute;top:2%;inset-inline-start:4%;font-size:clamp(54px,15vw,92px);filter:drop-shadow(0 0 18px var(--rose));animation:float 3.4s ease-in-out infinite}
+.fairy.talk{animation:float 3.4s ease-in-out infinite,talk .5s ease-in-out infinite}
+.hero{position:relative;width:min(56vw,38vh,300px);aspect-ratio:1;display:grid;place-items:center}
+.hero svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.hero circle{fill:none;stroke-width:5}
+.hero .track{stroke:rgba(255,255,255,.18)}
+.hero .prog{stroke:var(--gold);stroke-linecap:round;filter:drop-shadow(0 0 6px var(--gold));transition:stroke-dashoffset .2s linear}
+.creature{font-size:min(34vw,23vh,180px);line-height:1;transition:filter .8s;animation:float 4s ease-in-out infinite}
+.creature.joy{animation:joy .7s ease-in-out infinite}
+.timer{position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);background:var(--glass);border:1.5px solid var(--line);border-radius:999px;padding:4px 16px;font-weight:600;font-size:clamp(17px,4.6vw,24px);white-space:nowrap}
+.fly{position:absolute;left:50%;top:50%;font-size:56px;pointer-events:none;animation:fly 1.1s ease-in forwards}
+
+.shelf{display:flex;flex-direction:column;gap:10px}
+.bubble{background:var(--glass);border:2px solid var(--line);border-radius:26px;padding:14px 18px;font-size:clamp(20px,5.4vw,30px);font-weight:500;line-height:1.35;text-align:center;text-wrap:balance;min-height:3.2em;display:grid;place-items:center;box-shadow:0 8px 30px #0008;backdrop-filter:blur(6px)}
+.mic{min-height:1.6em;text-align:center;font-size:clamp(15px,4vw,19px);color:var(--soft)}
+.mic b{color:var(--aqua);font-weight:600}
+.mic .dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--rose);margin-inline-end:8px;animation:pulse 1s ease-in-out infinite}
+.choices{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;min-height:64px}
+.btn{border:2px solid var(--gold);border-radius:999px;padding:12px 22px;font-weight:600;font-size:clamp(18px,4.8vw,24px);
+  background:linear-gradient(135deg,var(--rose),var(--violet));color:#fff;text-shadow:0 1px 3px #0007;box-shadow:0 6px 18px #0007,inset 0 2px 0 #fff5}
+.btn:active{transform:scale(.96)}
+.btn.ghost{background:var(--glass);border-color:var(--line);text-shadow:none}
+.btn .e{font-size:1.35em;margin-inline-end:6px;vertical-align:-.12em}
+
+.panel{position:absolute;inset:0;overflow-y:auto;display:flex;justify-content:center;padding-block:18px 28px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.card{width:min(100%,520px);margin-block:auto;display:flex;flex-direction:column;gap:16px;text-align:center}
+h1{font-family:var(--display);font-size:clamp(58px,17vw,104px);line-height:.9;margin:0;color:var(--gold);text-shadow:0 0 28px rgba(255,143,199,.8),0 4px 0 #6a2d8f}
+.sub{font-size:clamp(18px,4.8vw,22px);color:var(--soft);margin:0}
+.box{background:var(--glass);border:1.5px solid var(--line);border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:12px;backdrop-filter:blur(6px)}
+.box label,.box h2{font-size:17px;font-weight:500;color:var(--soft);margin:0}
+#name{width:100%;text-align:center;font-size:22px;font-weight:600;padding:10px 14px;border-radius:16px;border:1.5px solid var(--line);background:rgba(255,255,255,.1)}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.seg{border:1.5px solid var(--line);background:rgba(255,255,255,.08);border-radius:999px;padding:8px 18px;font-size:18px;font-weight:500}
+.seg[aria-pressed="true"]{background:var(--gold);color:#3b1f6e;border-color:var(--gold);font-weight:600}
+.start{font-size:clamp(24px,6.5vw,32px);padding:16px 26px}
+.book{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;font-size:34px}
+.book span{background:rgba(255,255,255,.1);border-radius:16px;padding:4px 8px}
+.book p{font-size:16px;color:var(--soft);margin:0}
+details{font-size:15.5px;color:var(--soft);text-align:start;line-height:1.5}
+summary{cursor:pointer;font-weight:500;text-align:center}
+details ul{margin:8px 0 0;padding-inline-start:20px}
+.status{font-size:14.5px;color:var(--soft);margin:0}
+.big{font-size:clamp(80px,24vw,130px);line-height:1}
+.toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:var(--gold);color:#3b1f6e;font-weight:600;border-radius:999px;padding:8px 18px;z-index:5}
+
+@keyframes float{50%{transform:translateY(-10px)}}
+@keyframes talk{50%{filter:drop-shadow(0 0 30px var(--gold))}}
+@keyframes joy{25%{transform:translateY(-18px) rotate(-8deg)}75%{transform:translateY(-18px) rotate(8deg)}}
+@keyframes pulse{50%{transform:scale(1.5);opacity:.5}}
+@keyframes fly{to{transform:translate(38vw,-46vh) scale(.3);opacity:0}}
+@media (prefers-reduced-motion:reduce){.fairy,.creature,.creature.joy,.mic .dot{animation:none}}
+@media (max-height:560px){.fairy{font-size:44px}.bubble{min-height:0;padding:8px 14px}.choices{min-height:0}}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="sky" aria-hidden="true"></canvas>
+
+  <section class="panel" id="home">
+    <div class="card">
+      <div>
+        <h1>ממלכת הבועות</h1>
+        <p class="sub">הרפתקת מקלחת קסומה עם פיית הבועות נוני</p>
+      </div>
+      <div class="box">
+        <label for="name">איך קוראים לגיבורה או לגיבור?</label>
+        <input id="name" type="text" maxlength="20" autocomplete="off" placeholder="השם שלי">
+        <div class="row">
+          <button class="seg" id="gGirl" type="button" aria-pressed="true">אני גיבורה 👧</button>
+          <button class="seg" id="gBoy" type="button" aria-pressed="false">אני גיבור 👦</button>
+        </div>
+        <div class="row">
+          <button class="seg" id="hairBtn" type="button" aria-pressed="true">🧴 היום חופפים שיער</button>
+        </div>
+      </div>
+      <button class="btn start" id="startBtn" type="button">✨ יוצאים להרפתקה!</button>
+      <div class="box">
+        <h2>אלבום היצורים שהצלתי · <span id="gemTotal">0</span> 💎</h2>
+        <div class="book" id="book"></div>
+      </div>
+      <div class="row">
+        <button class="btn ghost" id="shareBtn" type="button">💌 לשתף עם משפחה וחברים</button>
+      </div>
+      <div class="box">
+        <details>
+          <summary>להורים: איך משחקים?</summary>
+          <ul>
+            <li>מניחים את הטלפון או הטאבלט במקום יבש ובטוח, מחוץ לטווח המים, ומגבירים את הווליום.</li>
+            <li>מאשרים שימוש במיקרופון. הפיה נוני מדברת, שואלת שאלות ומקשיבה לתשובות בעברית.</li>
+            <li>אם רעש המים מפריע למיקרופון, המשחק ממשיך לבד אחרי כמה שניות. אפשר גם ללחוץ על הכפתורים.</li>
+            <li>כל הרפתקה נמשכת כ־6 עד 8 דקות, ובכל פעם ממלכה, יצור, חידות ואוצר אחרים.</li>
+            <li>הכי טוב ב־Chrome באנדרואיד ובמחשב, או ב־Safari באייפון.</li>
+          </ul>
+        </details>
+        <p class="status" id="status"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="game" id="game" hidden>
+    <div class="top">
+      <button class="x" id="exitBtn" type="button" aria-label="יציאה">✕</button>
+      <div class="mission" id="mission"></div>
+      <div class="chip"><span id="gems">0</span> 💎</div>
+    </div>
+    <div class="stage" id="stage">
+      <div class="fairy" id="fairy">🧚‍♀️</div>
+      <div class="hero" id="hero" hidden>
+        <svg viewBox="0 0 100 100" id="ring" hidden><circle class="track" cx="50" cy="50" r="47"/><circle class="prog" id="prog" cx="50" cy="50" r="47" stroke-dasharray="295.3" stroke-dashoffset="295.3"/></svg>
+        <div class="creature" id="creature"></div>
+        <div class="timer" id="timer" hidden></div>
+      </div>
+    </div>
+    <div class="shelf">
+      <div class="bubble" id="bubble" role="status" aria-live="polite"></div>
+      <div class="mic" id="mic"></div>
+      <div class="choices" id="choices"></div>
+    </div>
+  </section>
+
+  <section class="panel" id="end" hidden>
+    <div class="card">
+      <div class="big" id="endEmoji"></div>
+      <h1 id="endTitle" style="font-size:clamp(46px,13vw,80px)"></h1>
+      <p class="sub" id="endText"></p>
+      <button class="btn start" id="againBtn" type="button">🏰 חזרה לממלכה</button>
+    </div>
+  </section>
+</div>
+
+<script>
+(()=>{
+'use strict';
+document.documentElement.lang='he';document.documentElement.dir='rtl';
+const $=id=>document.getElementById(id);
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const pick=(a,n)=>[...a].sort(()=>Math.random()-.5).slice(0,n);
+const ABORT=Symbol('abort');
+
+/* ---------- story ingredients ---------- */
+const KINGDOMS=[
+ {id:'clouds',name:'ממלכת העננים הוורודים',sky:['#24165a','#7a3d9a','#f08fb8'],hill:['#6a3f9c','#3b2470'],glow:'#ffd1ec'},
+ {id:'forest',name:'יער הפטריות הזוהרות',sky:['#071a2f','#0f4a55','#2fa38a'],hill:['#14615a','#0a3338'],glow:'#9dffd9'},
+ {id:'ice',name:'ארמון הקרח הנוצץ',sky:['#0b1440','#27509b','#9fd8ff'],hill:['#6c9bd8','#2b4f95'],glow:'#d9f3ff'},
+ {id:'stars',name:'עמק הכוכבים הנופלים',sky:['#0a0828','#2b1a6b','#6a4fc4'],hill:['#34287c','#181147'],glow:'#fff2a8'},
+ {id:'sunset',name:'אי הקשתות',sky:['#3a1c6e','#d0527a','#ffb37a'],hill:['#8a3f85','#48245f'],glow:'#ffe3b0'}];
+const VILLAINS=[
+ {name:'המכשפה בוצית',did:'שפכה',gunk:'בוץ דביק'},
+ {name:'הקוסם אבקוש',did:'פיזר',gunk:'אבק אפור'},
+ {name:'הטרול נזלוש',did:'התיז',gunk:'ריר ירוק ודביק'},
+ {name:'הגמד פיחון',did:'פיזר',gunk:'פיח שחור'}];
+const CREATURES=[
+ {e:'🦄',name:'חד הקרן נצנץ',keys:['קרן','נצנץ','סוס']},
+ {e:'🐉',name:'הדרקון הקטן ניצוץ',keys:['דרקון','ניצוץ']},
+ {e:'🦉',name:'הינשופה לילי',f:1,keys:['ינשופ','ינשוף','לילי']},
+ {e:'🦊',name:'השועלה זהבית',f:1,keys:['שועל','זהבית']},
+ {e:'🐢',name:'הצב החכם שלומי',keys:['צב','שלומי']},
+ {e:'🦋',name:'הפרפרית טיפי',f:1,keys:['פרפר','טיפי']},
+ {e:'🐰',name:'ארנב הירח פומפון',keys:['ארנב','פומפון','שפן']},
+ {e:'🐬',name:'הדולפינה גלית',f:1,keys:['דולפין','גלית']},
+ {e:'🐱',name:'החתלתולה מיצי',f:1,keys:['חתול','חתלתול','מיצי']},
+ {e:'🦁',name:'גור האריות רעמי',keys:['אריה','אריות','רעמי','גור']}];
+const SPELLS=['אברא קדברא בועות','הוקוס פוקוס קצף וקסם','בועה בועה בום','סים סלה בים בועות','פים פם פום קצפת'];
+const COLORS=[
+ {label:'ורוד',c:'#ff8fc7',keys:['ורוד']},{label:'סגול',c:'#b48cff',keys:['סגול']},
+ {label:'תכלת',c:'#7fd8ff',keys:['תכלת','כחול']},{label:'זהב',c:'#ffd76a',keys:['זהב','צהוב']},
+ {label:'ירוק',c:'#8ff0b0',keys:['ירוק']}];
+const POTION=[
+ {e:'⭐',label:'אבקת כוכבים',keys:['כוכב','אבק']},{e:'🌈',label:'טיפת קשת בענן',keys:['קשת','טיפ']},
+ {e:'🪶',label:'נוצת עוף החול',keys:['נוצ','עוף']},{e:'🧚',label:'צחוק של פיה',keys:['צחוק','פיה']},
+ {e:'❄️',label:'פתית שלג קסום',keys:['שלג','פתית']},{e:'💧',label:'טל של בוקר',keys:['טל','בוקר']}];
+const RIDDLES=[
+ {q:'כמה רגליים יש לחתול?',a:'ארבע',keys:['ארבע','4']},
+ {q:'איזה צבע יש לשמיים ביום יפה?',a:'כחול',keys:['כחול','תכלת']},
+ {q:'מה הפרה נותנת לנו לשתות?',a:'חלב',keys:['חלב']},
+ {q:'כמה עיניים יש לך?',a:'שתיים',keys:['שתיים','שתי','שניים','2']},
+ {q:'איזו חיה אומרת הב הב?',a:'כלב',keys:['כלב']},
+ {q:'מה זורח בשמיים בבוקר?',a:'השמש',keys:['שמש']},
+ {q:'כמה אצבעות יש ביד אחת?',a:'חמש',keys:['חמש','5']},
+ {q:'איזו חיה אומרת מיאו?',a:'חתול',keys:['חתול']},
+ {q:'מה יורד מהעננים בחורף?',a:'גשם',keys:['גשם','שלג']},
+ {q:'איזה פרי צהוב וארוך הקופים אוהבים?',a:'בננה',keys:['בננ']},
+ {q:'איזו חיה גדולה יש לה חדק ארוך?',a:'פיל',keys:['פיל']},
+ {q:'מה מאיר בשמיים בלילה, עגול ולבן?',a:'הירח',keys:['ירח']}];
+const TREASURES=[
+ {e:'👑',name:'כתר נוצץ'},{e:'🪄',name:'שרביט קסמים'},{e:'🔮',name:'כדור בדולח סגול'},{e:'🗝️',name:'מפתח זהב'},
+ {e:'🌟',name:'כוכב מנצנץ'},{e:'🐚',name:'צדף קסום'},{e:'💍',name:'טבעת קסם'},{e:'🎀',name:'סרט של פיות'}];
+const BONUS=[
+ {t:'גמדי האוזניים',s:10,line:'משימת בונוס! מאחורי האוזניים מסתתרים שני גמדי אבק קטנים. [שטפי|שטוף] טוב טוב מאחורי האוזניים!'},
+ {t:'אבני החן',s:12,line:'משימת בונוס! בין האצבעות של הרגליים מסתתרות אבני חן. [קרצפי|קרצף] בין האצבעות כדי למצוא אותן!'},
+ {t:'נצנוץ הפנים',s:10,line:'משימת בונוס! [שטפי|שטוף] בעדינות את הפנים במים, ו[תקבלי|תקבל] נצנוץ של פיות!'},
+ {t:'מגן הברכיים',s:12,line:'משימת בונוס! הברכיים והמרפקים הם המגינים של הגיבורים. [קרצפי|קרצף] אותם עד שיבריקו!'},
+ {t:'שרשרת הקסם',s:10,line:'משימת בונוס! [סבני|סבן] את הצוואר ואת בתי השחי, ושרשרת קסם תופיע!'}];
+const PARTS=[
+ {line:'קודם הידיים והכתפיים! [סבני|סבן] אותן טוב טוב.',t:'ידיים וכתפיים',ok:'יופי! הכנפיים והידיים כבר נקיות!'},
+ {line:'עכשיו הבטן והגב! סיבובים גדולים של סבון.',t:'בטן וגב',ok:'מדהים! כמעט כל ה{gunk} ירד!'},
+ {line:'ועכשיו הרגליים, עד כפות הרגליים!',t:'רגליים',ok:'וואו! איזה קרצוף של [אלופה|אלוף]!'}];
+const CHEER=['כל הכבוד!','איזה יופי!','[את מדהימה|אתה מדהים]!','קסם אמיתי!'];
+
+/* ---------- state ---------- */
+const S={token:0,girl:true,hair:true,name:'',gems:0,book:[],lastK:'',K:KINGDOMS[0],C:null,
+  gloom:.15,gloomTo:.15,rainbow:0,rainbowTo:0,foam:.12,bubbleColor:'#ffffff',scrub:null,canListen:false,ctts:null,heVoice:null};
+const store={load(){try{Object.assign(S,JSON.parse(localStorage.getItem('bubbleKingdom')||'{}'))}catch(e){}},
+  save(){try{localStorage.setItem('bubbleKingdom',JSON.stringify({girl:S.girl,hair:S.hair,name:S.name,gems:S.gems,book:S.book,lastK:S.lastK}))}catch(e){}}};
+store.load();
+const tx=s=>s.replace(/\[([^|\]]*)\|([^\]]*)\]/g,(m,f,b)=>S.girl?f:b)
+  .replace(/<([^|>]*)\|([^>]*)>/g,(m,f,b)=>S.C&&S.C.f?f:b)
+  .replaceAll('{name}',S.name||(S.girl?'גיבורה':'גיבור')).replaceAll('{gunk}',S.V?S.V.gunk:'');
+
+/* ---------- voice out ---------- */
+const inArtifact=!!(window.claude&&window.claude.use);
+const synth=window.speechSynthesis;
+function loadVoices(){if(!synth)return;const v=synth.getVoices();S.voicesKnown=v.length>0;
+  S.heVoice=v.find(x=>/^(he|iw)/i.test(x.lang)&&/google|carmit|enhanced|premium/i.test(x.name))||v.find(x=>/^(he|iw)/i.test(x.lang))||null;status()}
+if(synth){loadVoices();synth.addEventListener&&synth.addEventListener('voiceschanged',loadVoices)}
+if(inArtifact)window.claude.use('tts').then(async t=>{if(!t)return;
+  const langs=await (t.languages?t.languages().catch(()=>null):null);
+  if(!langs||langs.includes('he')||!S.heVoice)S.ctts=t;status()}).catch(()=>{});
+let skipSpeech=()=>{},keepUtter=null;
+function speak(text){
+  return new Promise(res=>{
+    let done=false,t;const fin=()=>{if(done)return;done=true;clearTimeout(t);res()};
+    skipSpeech=()=>{try{S.ctts&&S.ctts.stop()}catch(e){}try{synth&&synth.cancel()}catch(e){}fin()};
+    const native=()=>{
+      if(!synth||(S.voicesKnown&&!S.heVoice)){t=setTimeout(fin,1400+text.length*75);return}
+      const u=new SpeechSynthesisUtterance(text);keepUtter=u;u.lang='he-IL';if(S.heVoice)u.voice=S.heVoice;u.rate=.95;u.pitch=1.2;
+      u.onend=fin;u.onerror=fin;t=setTimeout(fin,3500+text.length*140);
+      try{synth.cancel();synth.speak(u)}catch(e){fin()}};
+    if(S.ctts)S.ctts.speak(text,{language:'he',voice:'airy'}).then(fin,e=>{
+      if(done)return;if(e&&e.code==='stopped')return fin();S.ctts=null;native()});
+    else native();
+  });
+}
+
+/* ---------- voice in ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+S.canListen=!!SR&&!inArtifact;
+const norm=s=>(s||'').replace(/[֑-ׇ]/g,'').replace(/[^א-תa-z0-9 ]/gi,' ').toLowerCase();
+const hit=(n,keys)=>{const w=n.split(/\s+/);return keys.some(k=>k.includes(' ')?n.includes(k):w.some(x=>x===k||(k.length>=3&&x.includes(k))))};
+function startRec(onText){
+  if(!S.canListen)return()=>{};
+  let stopped=false,rec;
+  const go=()=>{if(stopped||!S.canListen)return;
+    rec=new SR();rec.lang='he-IL';rec.interimResults=true;rec.maxAlternatives=3;
+    rec.onresult=e=>{let all='',show='',final=false;
+      for(let i=0;i<e.results.length;i++){const r=e.results[i];show+=r[0].transcript;if(r.isFinal)final=true;for(let j=0;j<r.length;j++)all+=' '+r[j].transcript}
+      if(!stopped)onText(all,show,final)};
+    rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){S.canListen=false;stopped=true;if(choices.children.length)setMic(true)}};
+    rec.onend=()=>{if(!stopped)setTimeout(go,300)};
+    try{rec.start()}catch(e){}};
+  go();
+  return()=>{stopped=true;try{rec&&rec.abort()}catch(e){}};
+}
+function warmMic(){if(!S.canListen)return;try{const r=new SR();r.lang='he-IL';r.onstart=()=>{try{r.abort()}catch(e){}};
+  r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed')S.canListen=false};r.start()}catch(e){}}
+
+/* ---------- sound ---------- */
+let ac;
+function chime(notes=[523,659,784,1047]){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+  notes.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.11;o.type='triangle';o.frequency.value=f;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.16,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.6);
+    o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.65)})}catch(e){}}
+
+/* ---------- game helpers ---------- */
+const bubble=$('bubble'),choices=$('choices'),mic=$('mic'),fairy=$('fairy');
+let cancelWait=()=>{};
+const alive=tk=>{if(tk!==S.token)throw ABORT};
+function sleep(ms){const tk=S.token;return new Promise((res,rej)=>{const t=setTimeout(()=>tk===S.token?res():rej(ABORT),ms);
+  cancelWait=()=>{clearTimeout(t);rej(ABORT)}})}
+function setMic(on){
+  if(!on){mic.textContent='';return}
+  mic.innerHTML=S.canListen?'<span class="dot"></span>אני מקשיבה… <b id="heard"></b>':tx('👆 [בחרי|בחר] תשובה בלחיצה');
+}
+async function say(text){const tk=S.token;text=tx(text);bubble.textContent=text;fairy.classList.add('talk');
+  await speak(text);fairy.classList.remove('talk');alive(tk);await sleep(220)}
+function ask({options=[],any=false,timeout=9000}){
+  const tk=S.token;
+  return new Promise((res,rej)=>{
+    let done=false,stop=()=>{},tm;
+    const fin=v=>{if(done)return;done=true;clearTimeout(tm);stop();setMic(false);choices.replaceChildren();tk===S.token?res(v):rej(ABORT)};
+    cancelWait=()=>fin({i:-1});
+    options.forEach((o,i)=>{const b=document.createElement('button');b.type='button';b.className='btn';
+      if(o.e){const e=document.createElement('span');e.className='e';e.textContent=o.e;b.append(e)}
+      b.append(tx(o.label));b.onclick=()=>fin({i,heard:false});choices.append(b)});
+    setMic(true);
+    tm=setTimeout(()=>fin({i:-1,heard:false}),S.canListen?timeout:timeout+5000);
+    stop=startRec((all,show,final)=>{const h=$('heard');if(h)h.textContent=show.trim().slice(-36);
+      const n=norm(all),i=options.findIndex(o=>o.keys&&hit(n,o.keys));
+      if(i>=0)fin({i,heard:true});else if(any&&final&&n.trim().length>1)fin({i:-1,heard:true})});
+  });
+}
+const YES={label:'כן! ✨',keys:['כן','מוכנה','מוכן','בטח','יאללה','סיימתי','גמרתי','קדימה']};
+const MORE={label:'עוד קצת ⏳',keys:['עוד','לא','רגע','חכי','שנייה']};
+function gem(){S.gems++;$('gems').textContent=S.gems;store.save();chime();burst(.5,.42,26);
+  const f=document.createElement('div');f.className='fly';f.textContent='💎';$('stage').append(f);setTimeout(()=>f.remove(),1200)}
+function mission(t){$('mission').textContent=t}
+function setDirty(d){S.dirty=d;$('creature').style.filter=`grayscale(${d}) brightness(${1-.5*d}) drop-shadow(0 0 ${22*(1-d)}px ${S.K.glow})`}
+async function scrub(sec,label,{mid,fx,confirm}={}){
+  const tk=S.token;$('hero').hidden=false;$('ring').hidden=false;$('timer').hidden=false;S.foam=1;
+  let over=false;
+  const run=async(s,sayMid)=>{
+    const st=performance.now(),dur=s*1000;let said=!sayMid;S.scrub={st,dur,fx};
+    const b=document.createElement('button');b.type='button';b.className='btn ghost';b.textContent='סיימתי ✓';b.hidden=true;b.onclick=()=>{over=true};choices.replaceChildren(b);
+    for(;;){const p=(performance.now()-st)/dur;if(p>=1||over)break;
+      $('timer').textContent=label+' · '+Math.max(0,Math.ceil(s*(1-p)));b.hidden=p<.4;
+      if(!said&&p>=.42){said=true;await say(sayMid)}else await sleep(200)}
+    alive(tk);if(fx)fx(1);S.scrub=null;choices.replaceChildren()};
+  await run(sec,mid);
+  if(confirm&&!over){
+    await say('[סיימת|סיימת]? [תגידי|תגיד] כן, או עוד, אם צריך עוד קצת זמן.');
+    const r=await ask({options:[YES,MORE],timeout:7000});
+    if(r.i===1){await say('בטח! יש לנו זמן. ממשיכים עוד קצת.');over=false;await run(15)}
+  }
+  $('ring').hidden=true;$('timer').hidden=true;S.foam=.12;$('prog').style.strokeDashoffset=295.3;
+}
+
+/* ---------- the adventure ---------- */
+async function adventure(){
+  const K=S.K=rnd(KINGDOMS.filter(k=>k.id!==S.lastK)),V=S.V=rnd(VILLAINS);
+  S.lastK=K.id;S.C=null;S.gloomTo=.75;S.rainbowTo=0;S.bubbleColor='#ffffff';store.save();
+  const saved=new Set(S.book.map(b=>b.e));
+  const fresh=CREATURES.filter(c=>!saved.has(c.e));
+  const trio=pick(fresh.length>=3?fresh:CREATURES,3);
+  const spell=rnd(SPELLS),cols=pick(COLORS,3),pots=pick(POTION,3),riddle=rnd(RIDDLES),T=rnd(TREASURES),bonus=rnd(BONUS);
+  $('hero').hidden=true;$('creature').classList.remove('joy');mission(K.name);
+
+  await say('שלום {name}! אני נוני, פיית הבועות.');
+  await say(`היום אנחנו [טסות|טסים] אל ${K.name}!`);
+  await say(`אוי לא! ${V.name} ${V.did} ${V.gunk} על כל הממלכה, והכול נהיה אפור ועצוב.`);
+  await say('רק [גיבורה אמיצה|גיבור אמיץ] עם מים, סבון וקסם [יכולה|יכול] להציל אותה. [את מוכנה|אתה מוכן]? [תגידי|תגיד] כן!');
+  let r=await ask({options:[YES],any:true,timeout:8000});
+  await say(r.heard?'שמעתי אותך! יוצאים לדרך!':'יופי! יוצאים לדרך!');
+
+  await say(`שלושה יצורים קסומים נלכדו ב${V.gunk}. את מי נציל היום? את ${trio[0].name}, את ${trio[1].name}, או את ${trio[2].name}?`);
+  r=await ask({options:trio.map(c=>({e:c.e,label:c.name,keys:c.keys})),timeout:11000});
+  if(r.i<0){r.i=Math.floor(Math.random()*3);await say('אני אבחר בשבילנו!')}
+  const C=S.C=trio[r.i];$('creature').textContent=C.e;$('hero').hidden=false;setDirty(1);
+  await say(`נהדר! נציל את ${C.name}. <היא מחכה|הוא מחכה> לנו!`);
+
+  mission('🚿 שער המים');
+  await say('משימה ראשונה: שער המים! כדי לפתוח את שער הממלכה צריך מי קסם.');
+  await say('[תיכנסי|תיכנס] מתחת למים, ו[תירטבי|תירטב] מהראש ועד כפות הרגליים!');
+  await scrub(15,'נרטבים');
+  await say(`עכשיו מילת הקסם! [תגידי|תגיד] אחריי: ${spell}!`);
+  r=await ask({options:[{label:'אמרתי! 🪄',keys:spell.split(' ').filter(w=>w.length>2)}],any:true,timeout:9000});
+  S.gloomTo=.6;gem();
+  await say((r.heard?'וואו, איזה קסם חזק! ':'אמרנו ביחד בלב, וזה עבד! ')+'השער נפתח, ו[קיבלת|קיבלת] אבן חן!');
+
+  if(S.hair){
+    mission('☁️ ענני הקצף');
+    await say('המשימה הבאה: ענני הקצף! רק ענני קצף משמפו יכולים לנקות את השמיים של הממלכה.');
+    await say(`איזה צבע יהיה ענן הקצף שלנו? ${cols[0].label}, ${cols[1].label}, או ${cols[2].label}?`);
+    r=await ask({options:cols,timeout:10000});
+    const col=cols[r.i<0?0:r.i];S.bubbleColor=col.c;
+    await say(`ענן קצף בצבע ${col.label}! איזו בחירה יפה.`);
+    await say('[שימי|שים] שמפו על הראש, ו[תקרצפי|תקרצף] את השיער עם כל האצבעות. הרבה הרבה קצף!');
+    await scrub(35,'מקרצפים שיער',{mid:'עוד קצף! הממלכה מתחילה לזהור!',fx:p=>{S.gloomTo=.6-.3*p},confirm:true});
+    await say('עכשיו שוטפים את השמפו. [תעצמי|תעצום] עיניים, [תרימי|תרים] את הראש, ו[תשטפי|תשטוף] את כל הקצף.');
+    await scrub(20,'שוטפים שיער',{confirm:true});
+    gem();
+    await say('הידד! השמיים של הממלכה נקיים וזוהרים. עוד אבן חן [בשבילך|בשבילך]!');
+  }
+
+  mission('🧼 מבצע הצלה');
+  await say(`עכשיו מצילים את ${C.name}! <היא מכוסה|הוא מכוסה> ב${V.gunk} מכף רגל ועד ראש.`);
+  await say('כל מקום ש[תסבני|תסבן] בגוף שלך, יתנקה גם <אצלה|אצלו>. [קחי|קח] סבון!');
+  for(let i=0;i<PARTS.length;i++){
+    const p=PARTS[i],from=1-i/3;
+    await say(p.line);
+    await scrub(14,p.t,{fx:q=>setDirty(from-q/3)});
+    await say(p.ok);
+    if(i===1){
+      await say(`${C.name} <רוצה|רוצה> לבדוק אם [את חכמה|אתה חכם]. חידה! ${riddle.q}`);
+      r=await ask({options:[{label:'אני [יודעת|יודע]! 💡',keys:riddle.keys}],any:true,timeout:10000});
+      await say(r.i===0?`נכון מאוד! התשובה היא ${riddle.a}. ${rnd(CHEER)}`:`התשובה היא ${riddle.a}. חידה קשה!`);
+    }
+  }
+  setDirty(0);gem();burst(.5,.45,40);
+  await say(`${C.name} <נקייה ומבריקה|נקי ומבריק>! [קיבלת|קיבלת] אבן חן!`);
+
+  mission('⭐ '+bonus.t);
+  await say(bonus.line);
+  await scrub(bonus.s,bonus.t);
+  gem();
+  await say(rnd(CHEER)+' אבן חן של בונוס!');
+
+  mission('🌈 שיקוי הקשת');
+  await say('משימה אחרונה: שיקוי הקשת! כדי לשבור את הקסם של '+V.name+' צריך שיקוי מיוחד.');
+  await say(`מה נוסיף לשיקוי? ${pots[0].label}, ${pots[1].label}, או ${pots[2].label}?`);
+  r=await ask({options:pots,timeout:10000});
+  const pot=pots[r.i<0?0:r.i];
+  await say(`${pot.label}! מצוין. עכשיו [תשטפי|תשטוף] את כל הסבון מהגוף, והשיקוי יהיה מוכן.`);
+  await scrub(25,'שוטפים את הסבון',{mid:'הקשת מתחילה להופיע! עוד קצת מים!',fx:p=>{S.gloomTo=.3*(1-p);S.rainbowTo=p},confirm:true});
+  S.gloomTo=0;S.rainbowTo=1;gem();$('creature').classList.add('joy');burst(.5,.4,60);chime([523,659,784,1047,1319,1568]);
+  await say(`[הצלחת|הצלחת]! ${C.name} <חופשייה|חופשי>, וכל הממלכה חוגגת!`);
+  await say(`<היא נותנת|הוא נותן> לך מתנה: ${T.name}!`);
+  S.book.push({e:C.e,t:T.e});if(S.book.length>60)S.book.shift();store.save();
+  await say('עכשיו [סגרי|סגור] את המים ו[התעטפי|התעטף] במגבת. זאת גלימת הקסם שלך!');
+  await say('להתראות בהרפתקה הבאה, {name}!');
+  $('endEmoji').textContent=C.e+T.e;$('endTitle').textContent=tx('כל הכבוד, {name}!');
+  $('endText').textContent=tx(`[הצלת|הצלת] את ${C.name}, [קיבלת|קיבלת] ${T.name}, ויש לך כבר ${S.gems} אבני חן.`);
+  show('end');
+}
+
+/* ---------- screens ---------- */
+function show(id){for(const s of['home','game','end'])$(s).hidden=s!==id;if(id==='home')renderHome()}
+function renderHome(){
+  $('name').value=S.name||'';$('gGirl').setAttribute('aria-pressed',S.girl);$('gBoy').setAttribute('aria-pressed',!S.girl);
+  $('hairBtn').setAttribute('aria-pressed',S.hair);$('hairBtn').textContent=S.hair?'🧴 היום חופפים שיער':'🚿 היום בלי חפיפת שיער';
+  $('gemTotal').textContent=S.gems;const b=$('book');b.replaceChildren();
+  if(!S.book.length){const p=document.createElement('p');p.textContent='האלבום עוד ריק. היצור הראשון מחכה להצלה!';b.append(p)}
+  else S.book.slice(-24).forEach(x=>{const s=document.createElement('span');s.textContent=x.e+x.t;b.append(s)});
+  $('shareBtn').hidden=inArtifact;status();
+}
+function status(){const el=$('status');if(!el)return;
+  const out=S.ctts||S.heVoice||(synth&&!S.voicesKnown)?'🔊 הפיה מדברת עברית':'🔇 לא נמצא במכשיר קול בעברית, הטקסט יוצג על המסך';
+  const inn=S.canListen?'🎤 הפיה מקשיבה לדיבור':'👆 בדפדפן הזה עונים בלחיצה על כפתורים';
+  el.textContent=out+' · '+inn}
+function quit(){S.token++;skipSpeech();cancelWait();S.scrub=null;S.foam=.12;S.gloomTo=.15;S.rainbowTo=0;choices.replaceChildren();setMic(false)}
+$('gGirl').onclick=()=>{S.girl=true;store.save();renderHome()};
+$('gBoy').onclick=()=>{S.girl=false;store.save();renderHome()};
+$('hairBtn').onclick=()=>{S.hair=!S.hair;store.save();renderHome()};
+$('name').oninput=e=>{S.name=e.target.value.trim();store.save()};
+$('exitBtn').onclick=()=>{quit();show('home')};
+$('againBtn').onclick=()=>{quit();show('home')};
+$('bubble').onclick=()=>skipSpeech();
+$('startBtn').onclick=()=>{
+  quit();chime([659,784,1047]);warmMic();
+  try{if(synth&&!S.ctts){synth.cancel();synth.speak(new SpeechSynthesisUtterance(' '))}}catch(e){}
+  try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}
+  $('gems').textContent=S.gems;show('game');
+  adventure().catch(e=>{if(e!==ABORT){console.error(e);show('home')}});
+};
+$('shareBtn').onclick=async()=>{
+  const data={title:'ממלכת הבועות',text:'משחק מקלחת קסום בעברית, עם פיה שמדברת ומקשיבה 🧚‍♀️🫧',url:location.href};
+  try{if(navigator.share){await navigator.share(data);return}}catch(e){if(e&&e.name==='AbortError')return}
+  let msg='הקישור הועתק! אפשר להדביק בוואטסאפ';
+  try{await navigator.clipboard.writeText(location.href)}catch(e){msg=location.href}
+  const t=document.createElement('div');t.className='toast';t.textContent=msg;$('app').append(t);setTimeout(()=>t.remove(),3200);
+};
+
+/* ---------- painted scene ---------- */
+const cv=$('sky'),cx=cv.getContext('2d');let W=0,H=0;
+const stars=Array.from({length:90},()=>({x:Math.random(),y:Math.random()*.6,r:Math.random()*1.5+.4,p:Math.random()*6.28}));
+const bubs=[],sparks=[];
+function resize(){const d=Math.min(window.devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0)}
+addEventListener('resize',resize);
+function burst(fx,fy,n){for(let i=0;i<n;i++){const a=Math.random()*6.28,v=1.5+Math.random()*4.5;
+  sparks.push({x:fx*W,y:fy*H,vx:Math.cos(a)*v,vy:Math.sin(a)*v-1.5,l:1,c:rnd(['#ffd76a','#ff8fc7','#7fe3ff','#ffffff'])})}}
+function hill(base,amp,f,ph,col){cx.beginPath();cx.moveTo(0,H);for(let x=0;x<=W+12;x+=12)cx.lineTo(x,base-Math.sin(x/W*f+ph)*amp-Math.sin(x/W*f*2.3+ph*2)*amp*.35);cx.lineTo(W,H);cx.fillStyle=col;cx.fill()}
+function tower(x,by,w,h,lit,roof){cx.fillStyle='#231349';cx.fillRect(x-w/2,by-h,w,h);
+  cx.beginPath();cx.moveTo(x-w*.7,by-h);cx.lineTo(x,by-h-w*1.5);cx.lineTo(x+w*.7,by-h);cx.fillStyle=roof;cx.fill();
+  cx.fillStyle=`rgba(255,221,130,${lit})`;for(let y=by-h+w*.5;y<by-w*.6;y+=w*1.15){cx.beginPath();cx.roundRect(x-w*.17,y,w*.34,w*.5,w*.17);cx.fill()}}
+function star4(x,y,r){cx.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,q=i%2?r*.35:r;cx.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}cx.fill()}
+function draw(now){
+  requestAnimationFrame(draw);if(!W)resize();if(!W)return;
+  const t=now/1000,K=S.K;
+  S.gloom+=(S.gloomTo-S.gloom)*.03;S.rainbow+=(S.rainbowTo-S.rainbow)*.03;
+  const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,K.sky[0]);g.addColorStop(.55,K.sky[1]);g.addColorStop(1,K.sky[2]);
+  cx.fillStyle=g;cx.fillRect(0,0,W,H);
+  cx.fillStyle='#fff';for(const s of stars){cx.globalAlpha=.35+.65*Math.abs(Math.sin(t*1.3+s.p));cx.beginPath();cx.arc(s.x*W,s.y*H,s.r,0,6.28);cx.fill()}
+  cx.globalAlpha=1;
+  const mx=W*.2,my=H*.13,mr=Math.min(W,H)*.075,mg=cx.createRadialGradient(mx,my,mr*.4,mx,my,mr*3.2);
+  mg.addColorStop(0,K.glow);mg.addColorStop(.3,K.glow+'55');mg.addColorStop(1,K.glow+'00');cx.fillStyle=mg;cx.fillRect(mx-mr*4,my-mr*4,mr*8,mr*8);
+  cx.fillStyle='#fffdf2';cx.beginPath();cx.arc(mx,my,mr,0,6.28);cx.fill();
+  const hy=H*.6;
+  if(S.rainbow>.01){const R=Math.max(W*.62,H*.4);['#ff6b8a','#ffa64d','#ffe066','#7ddc8a','#6ec8ff','#b48cff'].forEach((c,i)=>{
+    cx.beginPath();cx.arc(W/2,hy+R*.25,R-i*R*.045,Math.PI,Math.PI+Math.PI*S.rainbow);cx.strokeStyle=c;cx.globalAlpha=.75;cx.lineWidth=R*.045;cx.stroke()});cx.globalAlpha=1}
+  hill(hy,H*.05,5,1+K.sky[0].length,K.hill[0]);
+  const u=Math.min(W,H*.62)/420,bx=W*.58,lit=.95-S.gloom*.8,roof=K.sky[2];
+  tower(bx-70*u,hy+10*u,34*u,120*u,lit,roof);tower(bx+70*u,hy+10*u,34*u,130*u,lit,roof);
+  cx.fillStyle='#2a1756';cx.fillRect(bx-70*u,hy-55*u,140*u,70*u);
+  tower(bx,hy+10*u,48*u,190*u,lit,roof);tower(bx-36*u,hy+10*u,24*u,95*u,lit,roof);tower(bx+36*u,hy+10*u,24*u,95*u,lit,roof);
+  cx.fillStyle=`rgba(255,221,130,${lit})`;cx.beginPath();cx.roundRect(bx-13*u,hy-22*u,26*u,34*u,[13*u,13*u,0,0]);cx.fill();
+  hill(H*.7,H*.045,4,2.4,K.hill[1]);
+  if(K.id==='forest')for(let i=0;i<6;i++){const x=W*(.06+i*.18),y=H*.72+Math.sin(i*2)*H*.02,r=(16+i%3*7)*u*1.4;
+    cx.fillStyle='#e9f7ee';cx.fillRect(x-r*.16,y-r*.2,r*.32,r*1.1);cx.fillStyle=i%2?'#ff7fb0':'#7ff0d0';cx.shadowColor=cx.fillStyle;cx.shadowBlur=18*(1-S.gloom);
+    cx.beginPath();cx.ellipse(x,y-r*.2,r,r*.62,0,Math.PI,0);cx.fill();cx.shadowBlur=0}
+  if(K.id==='ice')for(let i=0;i<7;i++){const x=W*(.04+i*.16),y=H*.74,h=(40+i%3*26)*u*1.3;cx.fillStyle=i%2?'#cfeeff':'#9fd0ff';cx.globalAlpha=.85;
+    cx.beginPath();cx.moveTo(x-h*.22,y);cx.lineTo(x,y-h);cx.lineTo(x+h*.22,y);cx.fill();cx.globalAlpha=1}
+  if(K.id==='clouds'||K.id==='sunset')for(let i=0;i<4;i++){const x=((i*.31+t*.008*(i+1))%1.3-.15)*W,y=H*(.2+i*.09),r=(26+i*6)*u*1.3;cx.fillStyle=K.glow;cx.globalAlpha=.5;
+    for(const[dx,dy,q]of[[0,0,1],[r*.9,r*.15,.75],[-r*.9,r*.2,.7],[r*.3,-r*.5,.7]]){cx.beginPath();cx.arc(x+dx,y+dy,r*q,0,6.28);cx.fill()}cx.globalAlpha=1}
+  if(K.id==='stars'){const p=(t*.25)%1;cx.strokeStyle='#fff7c2';cx.lineWidth=2;cx.globalAlpha=1-p;cx.beginPath();cx.moveTo(W*(1-p*.6),H*p*.4);cx.lineTo(W*(1-p*.6)+50,H*p*.4-26);cx.stroke();cx.globalAlpha=1}
+  hill(H*.86,H*.03,3,.6,'#120a30');
+  cx.fillStyle=`rgba(70,72,84,${S.gloom*.72})`;cx.fillRect(0,0,W,H);
+  if(Math.random()<S.foam*.5&&bubs.length<90)bubs.push({x:Math.random()*W,y:H+20,r:5+Math.random()*(S.foam>.5?20:11),v:.5+Math.random()*1.4,p:Math.random()*6.28});
+  for(let i=bubs.length-1;i>=0;i--){const b=bubs[i];b.y-=b.v;b.x+=Math.sin(t*1.6+b.p)*.5;if(b.y<-30){bubs.splice(i,1);continue}
+    cx.beginPath();cx.arc(b.x,b.y,b.r,0,6.28);cx.fillStyle=S.bubbleColor+'30';cx.fill();cx.strokeStyle=S.bubbleColor+'bb';cx.lineWidth=1.5;cx.stroke();
+    cx.beginPath();cx.arc(b.x-b.r*.35,b.y-b.r*.35,b.r*.2,0,6.28);cx.fillStyle='#ffffffcc';cx.fill()}
+  for(let i=sparks.length-1;i>=0;i--){const s=sparks[i];s.x+=s.vx;s.y+=s.vy;s.vy+=.08;s.l-=.014;if(s.l<=0){sparks.splice(i,1);continue}
+    cx.globalAlpha=s.l;cx.fillStyle=s.c;star4(s.x,s.y,7*s.l+2)}
+  cx.globalAlpha=1;
+  if(S.scrub){const p=Math.min(1,(now-S.scrub.st)/S.scrub.dur);$('prog').style.strokeDashoffset=295.3*(1-p);if(S.scrub.fx)S.scrub.fx(p)}
+}
+S.K=rnd(KINGDOMS);show('home');requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>
