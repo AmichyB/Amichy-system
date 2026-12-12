@@ -220,9 +220,9 @@ function speak(text){
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 S.canListen=!!SR;
 /* inside a Claude artifact the platform does the listening (dictation); one session stays open for the whole adventure */
-let D=null,dSub=null,dPhrase=false;
+let D=null,dSub=null,dPhrase=false,dText="";
 if(inArtifact)window.claude.use("dictation").then(d=>{if(!d)return;D=d;S.canListen=true;status();
-  d.onPartial(e=>{dPhrase=!!e.text;dSub&&dSub.partial(e.text)});
+  d.onPartial(e=>{dPhrase=!!e.text;dText=e.text||"";dSub&&dSub.partial(e.text)});
   d.onFinal(e=>{dPhrase=false;dSub&&dSub.final(e.text)});
   d.onState(e=>{if(e.state==="idle"){S.canListen=false;if(choices.children.length)setMic(true)}else if(e.state==="listening")S.canListen=true})}).catch(()=>{});
 /* ask for every permission before the shower starts, so nothing needs a tap later */
@@ -239,9 +239,10 @@ const hit=(n,keys)=>{const w=n.split(/\s+/).filter(Boolean);return keys.some(k=>
 function startRec(onText){
   if(!S.canListen)return()=>{};
   if(D){ /* skip a phrase that began before the question (the fairy's own voice from the speaker) */
-    let fin="",skip=dPhrase,off=false;const t0=Date.now();
-    dSub={partial:t=>{if(off||skip||!t)return;onText(fin+" "+t,fin+" "+t,false)},
-      final:t=>{if(off)return;if(skip||Date.now()-t0<400){skip=false;return}fin+=" "+t;onText(fin,fin,true)}};
+    let fin="",skip=dPhrase,off=false;const t0=Date.now(),base=skip?dText.trim():"";
+    const cutBase=t=>{t=t.trim();return base&&t.startsWith(base)?t.slice(base.length):null};
+    dSub={partial:t=>{if(off||!t)return;if(skip){t=cutBase(t);if(!t||!t.trim())return}onText(fin+" "+t,fin+" "+t,false)},
+      final:t=>{if(off)return;if(skip){skip=false;t=cutBase(t);if(!t||!t.trim())return}else if(Date.now()-t0<400)return;fin+=" "+t;onText(fin,fin,true)}};
     return()=>{off=true;dSub=null}}
   let stopped=false,rec;
   const go=()=>{if(stopped||!S.canListen)return;
@@ -334,8 +335,9 @@ function understand(question,options,heard){
     "Decide which answer the child meant. Reply with JSON only: {\"a\": N} where N is the answer number, or {\"a\": \"no\"} if the child means no / wait / not yet / more time, or {\"a\": -1} if it is unclear or a wrong answer.";
   const call=sampler.json(prompt,{modelTier:"quick"}).then(v=>v&&v.a,e=>{if(e&&(e.code==="not_granted"||e.code==="rate_limited"))sampler=null;return -1});
   return Promise.race([call,new Promise(r=>setTimeout(()=>r(-1),4500))])}
-async function askYes(timeout){for(let n=0;;n++){
-  const r=await ask({options:[YES],any:true,no:true,timeout:n?20000:timeout});
+const DONE_KEYS=["סיימתי","גמרתי","מוכנה","מוכן","זהו","עשיתי","נרטבתי","בפנים","נכנסתי","הצלחתי"];
+async function askYes(timeout,long){for(let n=0;;n++){
+  const r=await ask({options:[YES],any:true,no:true,timeout:n&&!long?20000:timeout});
   if(r.no&&n<3){await say("wait");continue}return r}}
 async function choose(options,timeout){let r=await ask({options,timeout});
   if(r.i<0&&S.canListen){await say("again");r=await ask({options,timeout})}return r}
@@ -347,11 +349,25 @@ async function scrub(sec,label,{mid,fx,confirm}={}){
   const tk=S.token;$('hero').hidden=false;$('ring').hidden=false;$('timer').hidden=false;S.foam=1;
   let over=false;
   const run=async(s,sayMid)=>{
-    const st=performance.now(),dur=s*1000;let said=!sayMid;S.scrub={st,dur,fx};
+    let st=performance.now();const dur=s*1000;let said=!sayMid;S.scrub={st,dur,fx};
+    /* keep listening while she washes: "done" ends early, "wait / no" pauses, anything unclear goes to Claude */
+    let cmd=null,stopL=()=>{},calls=0,busy=false;const what=bubble.textContent;
+    const listen=()=>{cmd=null;if(!S.canListen)return;setMic(true);stopL=startRec((all,show,final)=>{
+      const hd=$("heard");if(hd)hd.textContent=show.trim().slice(-36);if(cmd)return;const n=norm(all);
+      if(hit(n,DONE_KEYS))cmd="done";else if(hit(n,NO_KEYS))cmd="wait";
+      else if(final&&sampler&&!busy&&calls<5&&n.trim().length>2){busy=true;calls++;
+        understand(what,[{label:"סיימתי / מוכנה / אני בפנים",keys:DONE_KEYS}],show).then(a=>{busy=false;if(cmd)return;if(a===0)cmd="done";else if(a==="no")cmd="wait"})}})};
+    const hush=()=>{stopL();stopL=()=>{};setMic(false)};
+    try{listen();
     const b=document.createElement('button');b.type='button';b.className='btn ghost';b.textContent='סיימתי ✓';b.hidden=true;b.onclick=()=>{over=true};choices.replaceChildren(b);
     for(;;){const p=(performance.now()-st)/dur;if(p>=1||over)break;
       $('timer').textContent=label+' · '+Math.max(0,Math.ceil(s*(1-p)));b.hidden=p<.4;
-      if(!said&&p>=.42){said=true;await say(sayMid)}else await sleep(200)}
+      if(cmd==="done"){if(p>=.2)break;cmd=null}
+      if(cmd==="wait"){const gone=performance.now()-st;hush();S.scrub=null;$('timer').textContent=label+" · ⏸";
+        await say("wait");await askYes(45000,true);
+        st=performance.now()-gone;S.scrub={st,dur,fx};choices.replaceChildren(b);chime([659,784]);listen();continue}
+      if(!said&&p>=.42){said=true;hush();await say(sayMid);listen()}else await sleep(200)}
+    }finally{hush()}
     alive(tk);if(fx)fx(1);S.scrub=null;choices.replaceChildren()};
   await run(sec,mid);
   if(confirm&&!over){
