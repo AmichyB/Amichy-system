@@ -219,10 +219,22 @@ function speak(text){
 /* ---------- voice in ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 S.canListen=!!SR&&!inArtifact;
+/* inside a Claude artifact the platform does the listening (dictation); one session stays open for the whole adventure */
+let D=null,dSub=null,dPhrase=false;
+if(inArtifact)window.claude.use("dictation").then(d=>{if(!d)return;D=d;S.canListen=true;status();
+  d.onPartial(e=>{dPhrase=!!e.text;dSub&&dSub.partial(e.text)});
+  d.onFinal(e=>{dPhrase=false;dSub&&dSub.final(e.text)});
+  d.onState(e=>{if(e.state==="idle"){S.canListen=false;if(choices.children.length)setMic(true)}else if(e.state==="listening")S.canListen=true})}).catch(()=>{});
+function startDictation(){if(!D)return;S.canListen=true;D.start({language:"he"}).catch(()=>{S.canListen=false;status()})}
 const norm=s=>(s||'').replace(/[֑-ׇ]/g,'').replace(/[^א-תa-z0-9 ]/gi,' ').toLowerCase();
 const hit=(n,keys)=>{const w=n.split(/\s+/);return keys.some(k=>k.includes(' ')?n.includes(k):w.some(x=>x===k||(k.length>=3&&x.includes(k))))};
 function startRec(onText){
   if(!S.canListen)return()=>{};
+  if(D){ /* skip a phrase that began before the question (the fairy's own voice from the speaker) */
+    let fin="",skip=dPhrase,off=false;const t0=Date.now();
+    dSub={partial:t=>{if(off||skip||!t)return;onText(fin+" "+t,fin+" "+t,false)},
+      final:t=>{if(off)return;if(skip||Date.now()-t0<400){skip=false;return}fin+=" "+t;onText(fin,fin,true)}};
+    return()=>{off=true;dSub=null}}
   let stopped=false,rec;
   const go=()=>{if(stopped||!S.canListen)return;
     rec=new SR();rec.lang='he-IL';rec.interimResults=true;rec.maxAlternatives=3;
@@ -405,7 +417,7 @@ async function adventure(){
 }
 
 /* ---------- screens ---------- */
-function show(id){for(const s of['home','game','end'])$(s).hidden=s!==id;if(id==='home')renderHome()}
+function show(id){for(const s of['home','game','end'])$(s).hidden=s!==id;if(id!=='game'&&D&&D.active())D.stop().catch(()=>{});if(id==='home')renderHome()}
 function renderHome(){
   $('name').value=S.name||'';$('gGirl').setAttribute('aria-pressed',S.girl);$('gBoy').setAttribute('aria-pressed',!S.girl);
   $('hairBtn').setAttribute('aria-pressed',S.hair);$('hairBtn').textContent=S.hair?'🧴 היום חופפים שיער':'🚿 היום בלי חפיפת שיער';
@@ -427,7 +439,7 @@ $('exitBtn').onclick=()=>{quit();show('home')};
 $('againBtn').onclick=()=>{quit();show('home')};
 $('bubble').onclick=()=>skipSpeech();
 $('startBtn').onclick=()=>{
-  quit();chime([659,784,1047]);warmMic();
+  startDictation();quit();chime([659,784,1047]);warmMic();
   try{player.src=SILENT;const u=player.play();u&&u.catch&&u.catch(()=>{})}catch(e){}
   try{if(synth&&!S.ctts){synth.cancel();synth.speak(new SpeechSynthesisUtterance(' '))}}catch(e){}
   try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}
