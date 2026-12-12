@@ -218,7 +218,7 @@ function speak(text){
 
 /* ---------- voice in ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-S.canListen=!!SR&&!inArtifact;
+S.canListen=!!SR;
 /* inside a Claude artifact the platform does the listening (dictation); one session stays open for the whole adventure */
 let D=null,dSub=null,dPhrase=false;
 if(inArtifact)window.claude.use("dictation").then(d=>{if(!d)return;D=d;S.canListen=true;status();
@@ -247,7 +247,7 @@ function startRec(onText){
   go();
   return()=>{stopped=true;try{rec&&rec.abort()}catch(e){}};
 }
-function warmMic(){if(!S.canListen)return;try{const r=new SR();r.lang='he-IL';r.onstart=()=>{try{r.abort()}catch(e){}};
+function warmMic(){if(!S.canListen||D)return;try{const r=new SR();r.lang='he-IL';r.onstart=()=>{try{r.abort()}catch(e){}};
   r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed')S.canListen=false};r.start()}catch(e){}}
 
 /* ---------- sound ---------- */
