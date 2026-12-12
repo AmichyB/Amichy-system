@@ -225,9 +225,17 @@ if(inArtifact)window.claude.use("dictation").then(d=>{if(!d)return;D=d;S.canList
   d.onPartial(e=>{dPhrase=!!e.text;dSub&&dSub.partial(e.text)});
   d.onFinal(e=>{dPhrase=false;dSub&&dSub.final(e.text)});
   d.onState(e=>{if(e.state==="idle"){S.canListen=false;if(choices.children.length)setMic(true)}else if(e.state==="listening")S.canListen=true})}).catch(()=>{});
-function startDictation(){if(!D)return;S.canListen=true;D.start({language:"he"}).catch(()=>{S.canListen=false;status()})}
+/* ask for every permission before the shower starts, so nothing needs a tap later */
+function askSample(){window.claude.use("permissions").then(p=>p&&p.request(["sample"])).catch(()=>{})}
+function startDictation(){if(!inArtifact)return;if(!D)return askSample();S.canListen=true;
+  D.start({language:"he"}).then(askSample,()=>{S.canListen=false;status();askSample()})}
 const norm=s=>(s||'').replace(/[֑-ׇ]/g,'').replace(/[^א-תa-z0-9 ]/gi,' ').toLowerCase();
-const hit=(n,keys)=>{const w=n.split(/\s+/);return keys.some(k=>k.includes(' ')?n.includes(k):w.some(x=>x===k||(k.length>=3&&x.includes(k))))};
+const near=(a,b)=>{if(Math.abs(a.length-b.length)>1)return false;let i=0,j=0,d=0;
+  while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue}if(++d>1)return false;
+    if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++}}return d+(a.length-i)+(b.length-j)<=1};
+const bare=x=>x.length>3?x.replace(/^[והבלשכמ]/,""):x;
+const hit=(n,keys)=>{const w=n.split(/\s+/).filter(Boolean);return keys.some(k=>k.includes(" ")?n.includes(k):
+  w.some(x=>x===k||(k.length>=3&&x.includes(k))||(k.length>=4&&(near(x,k)||near(bare(x),k)))))};
 function startRec(onText){
   if(!S.canListen)return()=>{};
   if(D){ /* skip a phrase that began before the question (the fairy's own voice from the speaker) */
@@ -237,7 +245,7 @@ function startRec(onText){
     return()=>{off=true;dSub=null}}
   let stopped=false,rec;
   const go=()=>{if(stopped||!S.canListen)return;
-    rec=new SR();rec.lang='he-IL';rec.interimResults=true;rec.maxAlternatives=3;
+    rec=new SR();rec.lang='he-IL';rec.interimResults=true;rec.maxAlternatives=5;
     rec.onresult=e=>{let all='',show='',final=false;
       for(let i=0;i<e.results.length;i++){const r=e.results[i];show+=r[0].transcript;if(r.isFinal)final=true;for(let j=0;j<r.length;j++)all+=' '+r[j].transcript}
       if(!stopped)onText(all,show,final)};
@@ -284,7 +292,7 @@ async function say(ids){const tk=S.token;ids=[].concat(ids);
   const texts=ids.map(id=>tx(L[id][1]));bubble.textContent=texts.join(' ');fairy.classList.add('talk');
   for(let i=0;i<ids.length;i++){const ok=await playClip(ids[i]);alive(tk);if(!ok){await speak(texts[i]);alive(tk)}}
   fairy.classList.remove('talk');await sleep(220)}
-function ask({options=[],any=false,timeout=9000}){
+function ask({options=[],any=false,no=false,timeout=9000}){
   const tk=S.token;
   return new Promise((res,rej)=>{
     let done=false,stop=()=>{},tm;
@@ -295,13 +303,42 @@ function ask({options=[],any=false,timeout=9000}){
       b.append(tx(o.label));b.onclick=()=>fin({i,heard:false});choices.append(b)});
     setMic(true);
     tm=setTimeout(()=>fin({i:-1,heard:false}),S.canListen?timeout:timeout+5000);
+    const question=bubble.textContent;let thinking=false;
     stop=startRec((all,show,final)=>{const h=$('heard');if(h)h.textContent=show.trim().slice(-36);
-      const n=norm(all),i=options.findIndex(o=>o.keys&&hit(n,o.keys));
-      if(i>=0)fin({i,heard:true});else if(any&&final&&n.trim().length>1)fin({i:-1,heard:true})});
+      if(done||thinking)return;
+      const n=norm(all);let i=options.findIndex(o=>o.keys&&hit(n,o.keys));
+      if(i<0&&options.length===3)i=ORD.findIndex(k=>hit(n,k));
+      if(i>=0)return fin({i,heard:true});
+      if(no&&hit(n,NO_KEYS))return fin({i:-1,no:true,heard:true});
+      if(!final||n.trim().length<2)return;
+      if(!sampler)return any?fin({i:-1,heard:true}):0;
+      thinking=true;clearTimeout(tm);if(h)h.textContent=show.trim().slice(-28)+" 🤔";
+      understand(question,options,show).then(a=>{thinking=false;if(done)return;
+        if(a==="no"&&no)return fin({i:-1,no:true,heard:true});
+        if(Number.isInteger(a)&&a>=0&&a<options.length)return fin({i:a,heard:true});
+        if(any)return fin({i:-1,heard:true});
+        tm=setTimeout(()=>fin({i:-1,heard:true}),5000)})});
   });
 }
-const YES={label:'כן! ✨',keys:['כן','מוכנה','מוכן','בטח','יאללה','סיימתי','גמרתי','קדימה']};
-const MORE={label:'עוד קצת ⏳',keys:['עוד','לא','רגע','חכי','שנייה']};
+const YES={label:"כן! ✨",keys:["כן","קן","כאן","חן","כם","yes","ken","מוכנה","מוכן","בטח","יאללה","סיימתי","גמרתי","קדימה","אוקיי","אוקי","בסדר","כמובן","נכון","עשיתי","אמרתי"]};
+const NO_KEYS=["לא","רגע","חכי","תחכי","חכה","שנייה","שניה","עוד","עדיין","דקה","לאט","no"];
+const MORE={label:"עוד קצת ⏳",keys:NO_KEYS};
+const ORD=[["ראשון","ראשונה","הראשון","הראשונה","אחד","אחת"],["שני","שנייה","שניה","השני","השנייה","אמצע","שתיים"],["שלישי","שלישית","השלישי","אחרון","אחרונה","שלוש"]];
+/* inside a Claude artifact, Claude works out what a fuzzy answer meant */
+let sampler=null;
+if(inArtifact)window.claude.use("sample").then(s=>{sampler=s||null}).catch(()=>{});
+function understand(question,options,heard){
+  const list=options.map((o,i)=>i+": "+tx(o.label)+(o.keys?" ("+o.keys.slice(0,6).join(", ")+")":"")).join("\n");
+  const prompt="A young child is playing a Hebrew voice game in the shower. The fairy just said: \""+question+"\"\nPossible answers:\n"+list+
+    "\nSpeech-to-text heard the child say (may be garbled by water noise or mis-heard): \""+heard.trim().slice(-120)+"\"\n"+
+    "Decide which answer the child meant. Reply with JSON only: {\"a\": N} where N is the answer number, or {\"a\": \"no\"} if the child means no / wait / not yet / more time, or {\"a\": -1} if it is unclear or a wrong answer.";
+  const call=sampler.json(prompt,{modelTier:"quick"}).then(v=>v&&v.a,e=>{if(e&&(e.code==="not_granted"||e.code==="rate_limited"))sampler=null;return -1});
+  return Promise.race([call,new Promise(r=>setTimeout(()=>r(-1),4500))])}
+async function askYes(timeout){for(let n=0;;n++){
+  const r=await ask({options:[YES],any:true,no:true,timeout:n?20000:timeout});
+  if(r.no&&n<3){await say("wait");continue}return r}}
+async function choose(options,timeout){let r=await ask({options,timeout});
+  if(r.i<0&&S.canListen){await say("again");r=await ask({options,timeout})}return r}
 function gem(){S.gems++;$('gems').textContent=S.gems;store.save();chime();burst(.5,.42,26);
   const f=document.createElement('div');f.className='fly';f.textContent='💎';$('stage').append(f);setTimeout(()=>f.remove(),1200)}
 function mission(t){$('mission').textContent=t}
@@ -319,7 +356,7 @@ async function scrub(sec,label,{mid,fx,confirm}={}){
   await run(sec,mid);
   if(confirm&&!over){
     await say('done_q');
-    const r=await ask({options:[YES,MORE],timeout:7000});
+    const r=await ask({options:[YES,MORE],timeout:9000});
     if(r.i===1){await say('more');over=false;await run(15)}
   }
   $('ring').hidden=true;$('timer').hidden=true;S.foam=.12;$('prog').style.strokeDashoffset=295.3;
@@ -342,11 +379,11 @@ async function adventure(){
   await say('k_'+K.id);
   await say('v_'+V.i);
   await say('ready');
-  let r=await ask({options:[YES],any:true,timeout:8000});
+  let r=await askYes(9000);
   await say(r.heard?'go_heard':'go');
 
   await say(['who',...trio.map(c=>'cn_'+c.i)]);
-  r=await ask({options:trio.map(c=>({e:c.e,label:c.name,keys:c.keys})),timeout:11000});
+  r=await choose(trio.map(c=>({e:c.e,label:c.name,keys:c.keys})),11000);
   if(r.i<0){r.i=Math.floor(Math.random()*3);await say('ipick')}
   const C=S.C=trio[r.i],cg=C.f?'f':'m';$('creature').textContent=C.e;$('hero').hidden=false;setDirty(1);
   await say('chosen_'+C.i);
@@ -364,7 +401,7 @@ async function adventure(){
     mission('☁️ ענני הקצף');
     await say('h1');
     await say(['hcol',...cols.map(c=>'col_'+c.i)]);
-    r=await ask({options:cols,timeout:10000});
+    r=await choose(cols,10000);
     const col=cols[r.i<0?0:r.i];S.bubbleColor=col.c;
     await say('colok_'+col.i);
     await say('h2');
@@ -401,7 +438,7 @@ async function adventure(){
   mission('🌈 שיקוי הקשת');
   await say('pot1');
   await say(['potq',...pots.map(p=>'pot_'+p.i)]);
-  r=await ask({options:pots,timeout:10000});
+  r=await choose(pots,10000);
   const pot=pots[r.i<0?0:r.i];
   await say(['pot_'+pot.i,'potok']);
   await scrub(25,'שוטפים את הסבון',{mid:'potmid',fx:p=>{S.gloomTo=.3*(1-p);S.rainbowTo=p},confirm:true});
