@@ -169,6 +169,7 @@ details ul{margin:8px 0 0;padding-inline-start:20px}
   </section>
 </div>
 
+<script src="lines.js"></script>
 <script>
 (()=>{
 'use strict';
@@ -178,65 +179,7 @@ const rnd=a=>a[Math.floor(Math.random()*a.length)];
 const pick=(a,n)=>[...a].sort(()=>Math.random()-.5).slice(0,n);
 const ABORT=Symbol('abort');
 
-/* ---------- story ingredients ---------- */
-const KINGDOMS=[
- {id:'clouds',name:'ממלכת העננים הוורודים',sky:['#24165a','#7a3d9a','#f08fb8'],hill:['#6a3f9c','#3b2470'],glow:'#ffd1ec'},
- {id:'forest',name:'יער הפטריות הזוהרות',sky:['#071a2f','#0f4a55','#2fa38a'],hill:['#14615a','#0a3338'],glow:'#9dffd9'},
- {id:'ice',name:'ארמון הקרח הנוצץ',sky:['#0b1440','#27509b','#9fd8ff'],hill:['#6c9bd8','#2b4f95'],glow:'#d9f3ff'},
- {id:'stars',name:'עמק הכוכבים הנופלים',sky:['#0a0828','#2b1a6b','#6a4fc4'],hill:['#34287c','#181147'],glow:'#fff2a8'},
- {id:'sunset',name:'אי הקשתות',sky:['#3a1c6e','#d0527a','#ffb37a'],hill:['#8a3f85','#48245f'],glow:'#ffe3b0'}];
-const VILLAINS=[
- {name:'המכשפה בוצית',did:'שפכה',gunk:'בוץ דביק'},
- {name:'הקוסם אבקוש',did:'פיזר',gunk:'אבק אפור'},
- {name:'הטרול נזלוש',did:'התיז',gunk:'ריר ירוק ודביק'},
- {name:'הגמד פיחון',did:'פיזר',gunk:'פיח שחור'}];
-const CREATURES=[
- {e:'🦄',name:'חד הקרן נצנץ',keys:['קרן','נצנץ','סוס']},
- {e:'🐉',name:'הדרקון הקטן ניצוץ',keys:['דרקון','ניצוץ']},
- {e:'🦉',name:'הינשופה לילי',f:1,keys:['ינשופ','ינשוף','לילי']},
- {e:'🦊',name:'השועלה זהבית',f:1,keys:['שועל','זהבית']},
- {e:'🐢',name:'הצב החכם שלומי',keys:['צב','שלומי']},
- {e:'🦋',name:'הפרפרית טיפי',f:1,keys:['פרפר','טיפי']},
- {e:'🐰',name:'ארנב הירח פומפון',keys:['ארנב','פומפון','שפן']},
- {e:'🐬',name:'הדולפינה גלית',f:1,keys:['דולפין','גלית']},
- {e:'🐱',name:'החתלתולה מיצי',f:1,keys:['חתול','חתלתול','מיצי']},
- {e:'🦁',name:'גור האריות רעמי',keys:['אריה','אריות','רעמי','גור']}];
-const SPELLS=['אברא קדברא בועות','הוקוס פוקוס קצף וקסם','בועה בועה בום','סים סלה בים בועות','פים פם פום קצפת'];
-const COLORS=[
- {label:'ורוד',c:'#ff8fc7',keys:['ורוד']},{label:'סגול',c:'#b48cff',keys:['סגול']},
- {label:'תכלת',c:'#7fd8ff',keys:['תכלת','כחול']},{label:'זהב',c:'#ffd76a',keys:['זהב','צהוב']},
- {label:'ירוק',c:'#8ff0b0',keys:['ירוק']}];
-const POTION=[
- {e:'⭐',label:'אבקת כוכבים',keys:['כוכב','אבק']},{e:'🌈',label:'טיפת קשת בענן',keys:['קשת','טיפ']},
- {e:'🪶',label:'נוצת עוף החול',keys:['נוצ','עוף']},{e:'🧚',label:'צחוק של פיה',keys:['צחוק','פיה']},
- {e:'❄️',label:'פתית שלג קסום',keys:['שלג','פתית']},{e:'💧',label:'טל של בוקר',keys:['טל','בוקר']}];
-const RIDDLES=[
- {q:'כמה רגליים יש לחתול?',a:'ארבע',keys:['ארבע','4']},
- {q:'איזה צבע יש לשמיים ביום יפה?',a:'כחול',keys:['כחול','תכלת']},
- {q:'מה הפרה נותנת לנו לשתות?',a:'חלב',keys:['חלב']},
- {q:'כמה עיניים יש לך?',a:'שתיים',keys:['שתיים','שתי','שניים','2']},
- {q:'איזו חיה אומרת הב הב?',a:'כלב',keys:['כלב']},
- {q:'מה זורח בשמיים בבוקר?',a:'השמש',keys:['שמש']},
- {q:'כמה אצבעות יש ביד אחת?',a:'חמש',keys:['חמש','5']},
- {q:'איזו חיה אומרת מיאו?',a:'חתול',keys:['חתול']},
- {q:'מה יורד מהעננים בחורף?',a:'גשם',keys:['גשם','שלג']},
- {q:'איזה פרי צהוב וארוך הקופים אוהבים?',a:'בננה',keys:['בננ']},
- {q:'איזו חיה גדולה יש לה חדק ארוך?',a:'פיל',keys:['פיל']},
- {q:'מה מאיר בשמיים בלילה, עגול ולבן?',a:'הירח',keys:['ירח']}];
-const TREASURES=[
- {e:'👑',name:'כתר נוצץ'},{e:'🪄',name:'שרביט קסמים'},{e:'🔮',name:'כדור בדולח סגול'},{e:'🗝️',name:'מפתח זהב'},
- {e:'🌟',name:'כוכב מנצנץ'},{e:'🐚',name:'צדף קסום'},{e:'💍',name:'טבעת קסם'},{e:'🎀',name:'סרט של פיות'}];
-const BONUS=[
- {t:'גמדי האוזניים',s:10,line:'משימת בונוס! מאחורי האוזניים מסתתרים שני גמדי אבק קטנים. [שטפי|שטוף] טוב טוב מאחורי האוזניים!'},
- {t:'אבני החן',s:12,line:'משימת בונוס! בין האצבעות של הרגליים מסתתרות אבני חן. [קרצפי|קרצף] בין האצבעות כדי למצוא אותן!'},
- {t:'נצנוץ הפנים',s:10,line:'משימת בונוס! [שטפי|שטוף] בעדינות את הפנים במים, ו[תקבלי|תקבל] נצנוץ של פיות!'},
- {t:'מגן הברכיים',s:12,line:'משימת בונוס! הברכיים והמרפקים הם המגינים של הגיבורים. [קרצפי|קרצף] אותם עד שיבריקו!'},
- {t:'שרשרת הקסם',s:10,line:'משימת בונוס! [סבני|סבן] את הצוואר ואת בתי השחי, ושרשרת קסם תופיע!'}];
-const PARTS=[
- {line:'קודם הידיים והכתפיים! [סבני|סבן] אותן טוב טוב.',t:'ידיים וכתפיים',ok:'יופי! הכנפיים והידיים כבר נקיות!'},
- {line:'עכשיו הבטן והגב! סיבובים גדולים של סבון.',t:'בטן וגב',ok:'מדהים! כמעט כל ה{gunk} ירד!'},
- {line:'ועכשיו הרגליים, עד כפות הרגליים!',t:'רגליים',ok:'וואו! איזה קרצוף של [אלופה|אלוף]!'}];
-const CHEER=['כל הכבוד!','איזה יופי!','[את מדהימה|אתה מדהים]!','קסם אמיתי!'];
+const {KINGDOMS,VILLAINS,CREATURES,SPELLS,COLORS,POTION,RIDDLES,TREASURES,BONUS,PARTS,L}=window.STORY;
 
 /* ---------- state ---------- */
 const S={token:0,girl:true,hair:true,name:'',gems:0,book:[],lastK:'',K:KINGDOMS[0],C:null,
@@ -312,8 +255,23 @@ function setMic(on){
   if(!on){mic.textContent='';return}
   mic.innerHTML=S.canListen?'<span class="dot"></span>אני מקשיבה… <b id="heard"></b>':tx('👆 [בחרי|בחר] תשובה בלחיצה');
 }
-async function say(text){const tk=S.token;text=tx(text);bubble.textContent=text;fairy.classList.add('talk');
-  await speak(text);fairy.classList.remove('talk');alive(tk);await sleep(220)}
+/* recorded voice: audio/f/<id>.mp3, with the device voice as fallback */
+const SILENT='data:audio/wav;base64,UklGRsQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YaAAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA';
+const player=new Audio();player.preload='auto';const clipCache={},noClip=new Set();
+function preload(ids){if(!S.girl)return;ids.forEach(id=>{if(clipCache[id]||noClip.has(id))return;
+  fetch('audio/f/'+id+'.mp3').then(r=>r.ok?r.blob():Promise.reject()).then(b=>{clipCache[id]=URL.createObjectURL(b)}).catch(()=>{})})}
+function playClip(id){return new Promise(res=>{
+  if(!S.girl||noClip.has(id))return res(false);
+  let done=false,t;const fin=ok=>{if(done)return;done=true;clearTimeout(t);player.onended=player.onerror=null;res(ok)};
+  skipSpeech=()=>{try{player.pause()}catch(e){}fin(true)};
+  player.onended=()=>fin(true);player.onerror=()=>{noClip.add(id);fin(false)};
+  player.src=clipCache[id]||('audio/f/'+id+'.mp3');
+  const pr=player.play();if(pr&&pr.catch)pr.catch(()=>fin(false));
+  t=setTimeout(()=>fin(true),25000)})}
+async function say(ids){const tk=S.token;ids=[].concat(ids);
+  const texts=ids.map(id=>tx(L[id][1]));bubble.textContent=texts.join(' ');fairy.classList.add('talk');
+  for(let i=0;i<ids.length;i++){const ok=await playClip(ids[i]);alive(tk);if(!ok){await speak(texts[i]);alive(tk)}}
+  fairy.classList.remove('talk');await sleep(220)}
 function ask({options=[],any=false,timeout=9000}){
   const tk=S.token;
   return new Promise((res,rej)=>{
@@ -348,9 +306,9 @@ async function scrub(sec,label,{mid,fx,confirm}={}){
     alive(tk);if(fx)fx(1);S.scrub=null;choices.replaceChildren()};
   await run(sec,mid);
   if(confirm&&!over){
-    await say('[סיימת|סיימת]? [תגידי|תגיד] כן, או עוד, אם צריך עוד קצת זמן.');
+    await say('done_q');
     const r=await ask({options:[YES,MORE],timeout:7000});
-    if(r.i===1){await say('בטח! יש לנו זמן. ממשיכים עוד קצת.');over=false;await run(15)}
+    if(r.i===1){await say('more');over=false;await run(15)}
   }
   $('ring').hidden=true;$('timer').hidden=true;S.foam=.12;$('prog').style.strokeDashoffset=295.3;
 }
@@ -362,82 +320,85 @@ async function adventure(){
   const saved=new Set(S.book.map(b=>b.e));
   const fresh=CREATURES.filter(c=>!saved.has(c.e));
   const trio=pick(fresh.length>=3?fresh:CREATURES,3);
-  const spell=rnd(SPELLS),cols=pick(COLORS,3),pots=pick(POTION,3),riddle=rnd(RIDDLES),T=rnd(TREASURES),bonus=rnd(BONUS);
+  const si=Math.floor(Math.random()*SPELLS.length),spell=SPELLS[si];
+  const cols=pick(COLORS,3),pots=pick(POTION,3),riddle=rnd(RIDDLES),T=rnd(TREASURES),bonus=rnd(BONUS);
+  preload(Object.keys(L).filter(id=>!/_\d+$|^k_/.test(id)).concat(['k_'+K.id,'v_'+V.i,'sp_'+si,'rq_'+riddle.i,'ra_'+riddle.i,'tr_'+T.i,'bonus_'+bonus.i],
+    trio.flatMap(c=>['cn_'+c.i,'chosen_'+c.i,'soap_'+c.i,'free_'+c.i]),cols.flatMap(c=>['col_'+c.i,'colok_'+c.i]),pots.map(p=>'pot_'+p.i)));
   $('hero').hidden=true;$('creature').classList.remove('joy');mission(K.name);
 
-  await say('שלום {name}! אני נוני, פיית הבועות.');
-  await say(`היום אנחנו [טסות|טסים] אל ${K.name}!`);
-  await say(`אוי לא! ${V.name} ${V.did} ${V.gunk} על כל הממלכה, והכול נהיה אפור ועצוב.`);
-  await say('רק [גיבורה אמיצה|גיבור אמיץ] עם מים, סבון וקסם [יכולה|יכול] להציל אותה. [את מוכנה|אתה מוכן]? [תגידי|תגיד] כן!');
+  await say('hello');
+  await say('k_'+K.id);
+  await say('v_'+V.i);
+  await say('ready');
   let r=await ask({options:[YES],any:true,timeout:8000});
-  await say(r.heard?'שמעתי אותך! יוצאים לדרך!':'יופי! יוצאים לדרך!');
+  await say(r.heard?'go_heard':'go');
 
-  await say(`שלושה יצורים קסומים נלכדו ב${V.gunk}. את מי נציל היום? את ${trio[0].name}, את ${trio[1].name}, או את ${trio[2].name}?`);
+  await say(['who',...trio.map(c=>'cn_'+c.i)]);
   r=await ask({options:trio.map(c=>({e:c.e,label:c.name,keys:c.keys})),timeout:11000});
-  if(r.i<0){r.i=Math.floor(Math.random()*3);await say('אני אבחר בשבילנו!')}
-  const C=S.C=trio[r.i];$('creature').textContent=C.e;$('hero').hidden=false;setDirty(1);
-  await say(`נהדר! נציל את ${C.name}. <היא מחכה|הוא מחכה> לנו!`);
+  if(r.i<0){r.i=Math.floor(Math.random()*3);await say('ipick')}
+  const C=S.C=trio[r.i],cg=C.f?'f':'m';$('creature').textContent=C.e;$('hero').hidden=false;setDirty(1);
+  await say('chosen_'+C.i);
 
   mission('🚿 שער המים');
-  await say('משימה ראשונה: שער המים! כדי לפתוח את שער הממלכה צריך מי קסם.');
-  await say('[תיכנסי|תיכנס] מתחת למים, ו[תירטבי|תירטב] מהראש ועד כפות הרגליים!');
+  await say('m1a');
+  await say('m1b');
   await scrub(15,'נרטבים');
-  await say(`עכשיו מילת הקסם! [תגידי|תגיד] אחריי: ${spell}!`);
+  await say(['spell','sp_'+si]);
   r=await ask({options:[{label:'אמרתי! 🪄',keys:spell.split(' ').filter(w=>w.length>2)}],any:true,timeout:9000});
   S.gloomTo=.6;gem();
-  await say((r.heard?'וואו, איזה קסם חזק! ':'אמרנו ביחד בלב, וזה עבד! ')+'השער נפתח, ו[קיבלת|קיבלת] אבן חן!');
+  await say(r.heard?'gate_heard':'gate');
 
   if(S.hair){
     mission('☁️ ענני הקצף');
-    await say('המשימה הבאה: ענני הקצף! רק ענני קצף משמפו יכולים לנקות את השמיים של הממלכה.');
-    await say(`איזה צבע יהיה ענן הקצף שלנו? ${cols[0].label}, ${cols[1].label}, או ${cols[2].label}?`);
+    await say('h1');
+    await say(['hcol',...cols.map(c=>'col_'+c.i)]);
     r=await ask({options:cols,timeout:10000});
     const col=cols[r.i<0?0:r.i];S.bubbleColor=col.c;
-    await say(`ענן קצף בצבע ${col.label}! איזו בחירה יפה.`);
-    await say('[שימי|שים] שמפו על הראש, ו[תקרצפי|תקרצף] את השיער עם כל האצבעות. הרבה הרבה קצף!');
-    await scrub(35,'מקרצפים שיער',{mid:'עוד קצף! הממלכה מתחילה לזהור!',fx:p=>{S.gloomTo=.6-.3*p},confirm:true});
-    await say('עכשיו שוטפים את השמפו. [תעצמי|תעצום] עיניים, [תרימי|תרים] את הראש, ו[תשטפי|תשטוף] את כל הקצף.');
+    await say('colok_'+col.i);
+    await say('h2');
+    await scrub(35,'מקרצפים שיער',{mid:'hmid',fx:p=>{S.gloomTo=.6-.3*p},confirm:true});
+    await say('h3');
     await scrub(20,'שוטפים שיער',{confirm:true});
     gem();
-    await say('הידד! השמיים של הממלכה נקיים וזוהרים. עוד אבן חן [בשבילך|בשבילך]!');
+    await say('h4');
   }
 
   mission('🧼 מבצע הצלה');
-  await say(`עכשיו מצילים את ${C.name}! <היא מכוסה|הוא מכוסה> ב${V.gunk} מכף רגל ועד ראש.`);
-  await say('כל מקום ש[תסבני|תסבן] בגוף שלך, יתנקה גם <אצלה|אצלו>. [קחי|קח] סבון!');
+  await say('soap_'+C.i);
+  await say('soap2_'+cg);
   for(let i=0;i<PARTS.length;i++){
-    const p=PARTS[i],from=1-i/3;
-    await say(p.line);
-    await scrub(14,p.t,{fx:q=>setDirty(from-q/3)});
-    await say(p.ok);
+    const from=1-i/3;
+    await say('p'+i);
+    await scrub(14,PARTS[i],{fx:q=>setDirty(from-q/3)});
+    await say('ok'+i);
     if(i===1){
-      await say(`${C.name} <רוצה|רוצה> לבדוק אם [את חכמה|אתה חכם]. חידה! ${riddle.q}`);
+      await say(['riddle','rq_'+riddle.i]);
       r=await ask({options:[{label:'אני [יודעת|יודע]! 💡',keys:riddle.keys}],any:true,timeout:10000});
-      await say(r.i===0?`נכון מאוד! התשובה היא ${riddle.a}. ${rnd(CHEER)}`:`התשובה היא ${riddle.a}. חידה קשה!`);
+      await say(r.i===0?['right','ra_'+riddle.i]:['ra_'+riddle.i,'hard']);
     }
   }
   setDirty(0);gem();burst(.5,.45,40);
-  await say(`${C.name} <נקייה ומבריקה|נקי ומבריק>! [קיבלת|קיבלת] אבן חן!`);
+  await say('clean_'+cg);
 
   mission('⭐ '+bonus.t);
-  await say(bonus.line);
+  await say('bonus_'+bonus.i);
   await scrub(bonus.s,bonus.t);
   gem();
-  await say(rnd(CHEER)+' אבן חן של בונוס!');
+  await say('bonus_ok');
 
   mission('🌈 שיקוי הקשת');
-  await say('משימה אחרונה: שיקוי הקשת! כדי לשבור את הקסם של '+V.name+' צריך שיקוי מיוחד.');
-  await say(`מה נוסיף לשיקוי? ${pots[0].label}, ${pots[1].label}, או ${pots[2].label}?`);
+  await say('pot1');
+  await say(['potq',...pots.map(p=>'pot_'+p.i)]);
   r=await ask({options:pots,timeout:10000});
   const pot=pots[r.i<0?0:r.i];
-  await say(`${pot.label}! מצוין. עכשיו [תשטפי|תשטוף] את כל הסבון מהגוף, והשיקוי יהיה מוכן.`);
-  await scrub(25,'שוטפים את הסבון',{mid:'הקשת מתחילה להופיע! עוד קצת מים!',fx:p=>{S.gloomTo=.3*(1-p);S.rainbowTo=p},confirm:true});
+  await say(['pot_'+pot.i,'potok']);
+  await scrub(25,'שוטפים את הסבון',{mid:'potmid',fx:p=>{S.gloomTo=.3*(1-p);S.rainbowTo=p},confirm:true});
   S.gloomTo=0;S.rainbowTo=1;gem();$('creature').classList.add('joy');burst(.5,.4,60);chime([523,659,784,1047,1319,1568]);
-  await say(`[הצלחת|הצלחת]! ${C.name} <חופשייה|חופשי>, וכל הממלכה חוגגת!`);
-  await say(`<היא נותנת|הוא נותן> לך מתנה: ${T.name}!`);
+  await say('free_'+C.i);
+  await say(['gift_'+cg,'tr_'+T.i]);
   S.book.push({e:C.e,t:T.e});if(S.book.length>60)S.book.shift();store.save();
-  await say('עכשיו [סגרי|סגור] את המים ו[התעטפי|התעטף] במגבת. זאת גלימת הקסם שלך!');
-  await say('להתראות בהרפתקה הבאה, {name}!');
+  await say('towel');
+  await say('bye');
   $('endEmoji').textContent=C.e+T.e;$('endTitle').textContent=tx('כל הכבוד, {name}!');
   $('endText').textContent=tx(`[הצלת|הצלת] את ${C.name}, [קיבלת|קיבלת] ${T.name}, ויש לך כבר ${S.gems} אבני חן.`);
   show('end');
@@ -467,6 +428,7 @@ $('againBtn').onclick=()=>{quit();show('home')};
 $('bubble').onclick=()=>skipSpeech();
 $('startBtn').onclick=()=>{
   quit();chime([659,784,1047]);warmMic();
+  try{player.src=SILENT;const u=player.play();u&&u.catch&&u.catch(()=>{})}catch(e){}
   try{if(synth&&!S.ctts){synth.cancel();synth.speak(new SpeechSynthesisUtterance(' '))}}catch(e){}
   try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}
   $('gems').textContent=S.gems;show('game');
