@@ -345,8 +345,8 @@ function gem(){S.gems++;$('gems').textContent=S.gems;store.save();chime();burst(
   const f=document.createElement('div');f.className='fly';f.textContent='💎';$('stage').append(f);setTimeout(()=>f.remove(),1200)}
 function mission(t){$('mission').textContent=t}
 function setDirty(d){S.dirty=d;$('creature').style.filter=`grayscale(${d}) brightness(${1-.5*d}) drop-shadow(0 0 ${22*(1-d)}px ${S.K.glow})`}
-async function scrub(sec,label,{mid,fx,confirm}={}){
-  const tk=S.token;$('hero').hidden=false;$('ring').hidden=false;$('timer').hidden=false;S.foam=1;
+async function scrub(sec,label,{mid,fx,confirm=true,foam=true}={}){
+  const tk=S.token;$('hero').hidden=false;$('ring').hidden=false;$('timer').hidden=false;if(foam)S.foam=1;
   let over=false;
   const run=async(s,sayMid)=>{
     let st=performance.now();const dur=s*1000;let said=!sayMid;S.scrub={st,dur,fx};
@@ -362,7 +362,7 @@ async function scrub(sec,label,{mid,fx,confirm}={}){
     const b=document.createElement('button');b.type='button';b.className='btn ghost';b.textContent='סיימתי ✓';b.hidden=true;b.onclick=()=>{over=true};choices.replaceChildren(b);
     for(;;){const p=(performance.now()-st)/dur;if(p>=1||over)break;
       $('timer').textContent=label+' · '+Math.max(0,Math.ceil(s*(1-p)));b.hidden=p<.4;
-      if(cmd==="done"){if(p>=.2)break;cmd=null}
+      if(cmd==="done"){if(performance.now()-st>=4000){over=true;break}cmd=null}
       if(cmd==="wait"){const gone=performance.now()-st;hush();S.scrub=null;$('timer').textContent=label+" · ⏸";
         await say("wait");await askYes(45000,true);
         st=performance.now()-gone;S.scrub={st,dur,fx};choices.replaceChildren(b);chime([659,784]);listen();continue}
@@ -370,11 +370,11 @@ async function scrub(sec,label,{mid,fx,confirm}={}){
     }finally{hush()}
     alive(tk);if(fx)fx(1);S.scrub=null;choices.replaceChildren()};
   await run(sec,mid);
-  if(confirm&&!over){
+  for(let n=0;confirm&&!over&&n<3;n++){
     await say('done_q');
-    const r=await ask({options:[YES,MORE],timeout:9000});
-    if(r.i===1){await say('more');over=false;await run(15)}
-  }
+    const r=await ask({options:[YES,MORE],timeout:15000});
+    if(r.i!==1)break;
+    await say('more');await run(20)}
   $('ring').hidden=true;$('timer').hidden=true;S.foam=.12;$('prog').style.strokeDashoffset=295.3;
 }
 
@@ -395,21 +395,29 @@ async function adventure(){
   await say('k_'+K.id);
   await say('v_'+V.i);
   await say('ready');
-  let r=await askYes(9000);
+  let r=await askYes(15000);
   await say(r.heard?'go_heard':'go');
 
   await say(['who',...trio.map(c=>'cn_'+c.i)]);
-  r=await choose(trio.map(c=>({e:c.e,label:c.name,keys:c.keys})),11000);
+  r=await choose(trio.map(c=>({e:c.e,label:c.name,keys:c.keys})),18000);
   if(r.i<0){r.i=Math.floor(Math.random()*3);await say('ipick')}
   const C=S.C=trio[r.i],cg=C.f?'f':'m';$('creature').textContent=C.e;$('hero').hidden=false;setDirty(1);
   await say('chosen_'+C.i);
 
+  mission('🧺 מתכוננים');
+  await say('prep1');
+  await scrub(60,'בגדים לסל הכביסה',{foam:false});
+  await say('prep1ok');
+  await say('prep2');
+  await scrub(75,'מכוונים את המים',{foam:false});
+  await say('prep2ok');
+
   mission('🚿 שער המים');
   await say('m1a');
   await say('m1b');
-  await scrub(15,'נרטבים');
+  await scrub(25,'נרטבים');
   await say(['spell','sp_'+si]);
-  r=await ask({options:[{label:'אמרתי! 🪄',keys:spell.split(' ').filter(w=>w.length>2)}],any:true,timeout:9000});
+  r=await ask({options:[{label:'אמרתי! 🪄',keys:spell.split(' ').filter(w=>w.length>2)}],any:true,timeout:15000});
   S.gloomTo=.6;gem();
   await say(r.heard?'gate_heard':'gate');
 
@@ -417,13 +425,13 @@ async function adventure(){
     mission('☁️ ענני הקצף');
     await say('h1');
     await say(['hcol',...cols.map(c=>'col_'+c.i)]);
-    r=await choose(cols,10000);
+    r=await choose(cols,18000);
     const col=cols[r.i<0?0:r.i];S.bubbleColor=col.c;
     await say('colok_'+col.i);
     await say('h2');
-    await scrub(35,'מקרצפים שיער',{mid:'hmid',fx:p=>{S.gloomTo=.6-.3*p},confirm:true});
+    await scrub(50,'מקרצפים שיער',{mid:'hmid',fx:p=>{S.gloomTo=.6-.3*p},confirm:true});
     await say('h3');
-    await scrub(20,'שוטפים שיער',{confirm:true});
+    await scrub(35,'שוטפים שיער',{confirm:true});
     gem();
     await say('h4');
   }
@@ -434,11 +442,11 @@ async function adventure(){
   for(let i=0;i<PARTS.length;i++){
     const from=1-i/3;
     await say('p'+i);
-    await scrub(14,PARTS[i],{fx:q=>setDirty(from-q/3)});
+    await scrub(30,PARTS[i],{fx:q=>setDirty(from-q/3)});
     await say('ok'+i);
     if(i===1){
       await say(['riddle','rq_'+riddle.i]);
-      r=await ask({options:[{label:'אני [יודעת|יודע]! 💡',keys:riddle.keys}],any:true,timeout:10000});
+      r=await ask({options:[{label:'אני [יודעת|יודע]! 💡',keys:riddle.keys}],any:true,timeout:18000});
       await say(r.i===0?['right','ra_'+riddle.i]:['ra_'+riddle.i,'hard']);
     }
   }
@@ -454,10 +462,10 @@ async function adventure(){
   mission('🌈 שיקוי הקשת');
   await say('pot1');
   await say(['potq',...pots.map(p=>'pot_'+p.i)]);
-  r=await choose(pots,10000);
+  r=await choose(pots,18000);
   const pot=pots[r.i<0?0:r.i];
   await say(['pot_'+pot.i,'potok']);
-  await scrub(25,'שוטפים את הסבון',{mid:'potmid',fx:p=>{S.gloomTo=.3*(1-p);S.rainbowTo=p},confirm:true});
+  await scrub(45,'שוטפים את הסבון',{mid:'potmid',fx:p=>{S.gloomTo=.3*(1-p);S.rainbowTo=p},confirm:true});
   S.gloomTo=0;S.rainbowTo=1;gem();$('creature').classList.add('joy');burst(.5,.4,60);chime([523,659,784,1047,1319,1568]);
   await say('free_'+C.i);
   await say(['gift_'+cg,'tr_'+T.i]);
