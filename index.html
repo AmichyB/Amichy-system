@@ -112,6 +112,7 @@ details ul{margin:8px 0 0;padding-inline-start:20px}
         </div>
         <div class="row">
           <button class="seg" id="hairBtn" type="button" aria-pressed="true">🧴 היום חופפים שיער</button>
+          <button class="seg" id="teethBtn" type="button" aria-pressed="true">🦷 מצחצחים שיניים בסוף</button>
         </div>
       </div>
       <button class="btn start" id="startBtn" type="button">✨ יוצאים להרפתקה!</button>
@@ -182,10 +183,10 @@ const ABORT=Symbol('abort');
 const {KINGDOMS,VILLAINS,CREATURES,SPELLS,COLORS,POTION,RIDDLES,TREASURES,BONUS,PARTS,L}=window.STORY;
 
 /* ---------- state ---------- */
-const S={token:0,girl:true,hair:true,name:'',gems:0,book:[],lastK:'',K:KINGDOMS[0],C:null,
+const S={token:0,girl:true,hair:true,teeth:true,name:'',gems:0,book:[],lastK:'',K:KINGDOMS[0],C:null,
   gloom:.15,gloomTo:.15,rainbow:0,rainbowTo:0,foam:.12,bubbleColor:'#ffffff',scrub:null,canListen:false,ctts:null,heVoice:null};
 const store={load(){try{Object.assign(S,JSON.parse(localStorage.getItem('bubbleKingdom')||'{}'))}catch(e){}},
-  save(){try{localStorage.setItem('bubbleKingdom',JSON.stringify({girl:S.girl,hair:S.hair,name:S.name,gems:S.gems,book:S.book,lastK:S.lastK}))}catch(e){}}};
+  save(){try{localStorage.setItem('bubbleKingdom',JSON.stringify({girl:S.girl,hair:S.hair,teeth:S.teeth,name:S.name,gems:S.gems,book:S.book,lastK:S.lastK}))}catch(e){}}};
 store.load();
 const tx=s=>s.replace(/\[([^|\]]*)\|([^\]]*)\]/g,(m,f,b)=>S.girl?f:b)
   .replace(/<([^|>]*)\|([^>]*)>/g,(m,f,b)=>S.C&&S.C.f?f:b)
@@ -345,7 +346,7 @@ function gem(){S.gems++;$('gems').textContent=S.gems;store.save();chime();burst(
   const f=document.createElement('div');f.className='fly';f.textContent='💎';$('stage').append(f);setTimeout(()=>f.remove(),1200)}
 function mission(t){$('mission').textContent=t}
 function setDirty(d){S.dirty=d;$('creature').style.filter=`grayscale(${d}) brightness(${1-.5*d}) drop-shadow(0 0 ${22*(1-d)}px ${S.K.glow})`}
-async function scrub(sec,label,{mid,fx,confirm=true,foam=true}={}){
+async function scrub(sec,label,{mid,fx,confirm=true,foam=true,early=true}={}){
   const tk=S.token;$('hero').hidden=false;$('ring').hidden=false;$('timer').hidden=false;if(foam)S.foam=1;
   let over=false;
   const run=async(s,sayMid)=>{
@@ -362,7 +363,7 @@ async function scrub(sec,label,{mid,fx,confirm=true,foam=true}={}){
     const b=document.createElement('button');b.type='button';b.className='btn ghost';b.textContent='סיימתי ✓';b.hidden=true;b.onclick=()=>{over=true};choices.replaceChildren(b);
     for(;;){const p=(performance.now()-st)/dur;if(p>=1||over)break;
       $('timer').textContent=label+' · '+Math.max(0,Math.ceil(s*(1-p)));b.hidden=p<.4;
-      if(cmd==="done"){if(performance.now()-st>=4000){over=true;break}cmd=null}
+      if(cmd==="done"){if(early&&performance.now()-st>=4000){over=true;break}cmd=null}
       if(cmd==="wait"){const gone=performance.now()-st;hush();S.scrub=null;$('timer').textContent=label+" · ⏸";
         await say("wait");await askYes(45000,true);
         st=performance.now()-gone;S.scrub={st,dur,fx};choices.replaceChildren(b);chime([659,784]);listen();continue}
@@ -471,6 +472,15 @@ async function adventure(){
   await say(['gift_'+cg,'tr_'+T.i]);
   S.book.push({e:C.e,t:T.e});if(S.book.length>60)S.book.shift();store.save();
   await say('towel');
+  if(S.teeth){
+    mission('🦷 פניני החיוך');
+    await say('teeth1');
+    await scrub(45,'מכינים מברשת ומשחה',{foam:false,confirm:false});
+    const T3=['שיניים למעלה','שיניים למטה','מבפנים ולשון'];
+    for(let i=0;i<3;i++){await say('teeth'+(i+2));await scrub(40,T3[i],{foam:false,confirm:false,early:false})}
+    gem();
+    await say('teeth5');
+  }
   await say('bye');
   $('endEmoji').textContent=C.e+T.e;$('endTitle').textContent=tx('כל הכבוד, {name}!');
   $('endText').textContent=tx(`[הצלת|הצלת] את ${C.name}, [קיבלת|קיבלת] ${T.name}, ויש לך כבר ${S.gems} אבני חן.`);
@@ -481,7 +491,7 @@ async function adventure(){
 function show(id){for(const s of['home','game','end'])$(s).hidden=s!==id;if(id!=='game'&&D&&D.active())D.stop().catch(()=>{});if(id==='home')renderHome()}
 function renderHome(){
   $('name').value=S.name||'';$('gGirl').setAttribute('aria-pressed',S.girl);$('gBoy').setAttribute('aria-pressed',!S.girl);
-  $('hairBtn').setAttribute('aria-pressed',S.hair);$('hairBtn').textContent=S.hair?'🧴 היום חופפים שיער':'🚿 היום בלי חפיפת שיער';
+  $('teethBtn').setAttribute('aria-pressed',S.teeth);$('teethBtn').textContent=S.teeth?'🦷 מצחצחים שיניים בסוף':'🦷 היום בלי צחצוח שיניים';$('hairBtn').setAttribute('aria-pressed',S.hair);$('hairBtn').textContent=S.hair?'🧴 היום חופפים שיער':'🚿 היום בלי חפיפת שיער';
   $('gemTotal').textContent=S.gems;const b=$('book');b.replaceChildren();
   if(!S.book.length){const p=document.createElement('p');p.textContent='האלבום עוד ריק. היצור הראשון מחכה להצלה!';b.append(p)}
   else S.book.slice(-24).forEach(x=>{const s=document.createElement('span');s.textContent=x.e+x.t;b.append(s)});
@@ -494,6 +504,7 @@ function status(){const el=$('status');if(!el)return;
 function quit(){S.token++;skipSpeech();cancelWait();S.scrub=null;S.foam=.12;S.gloomTo=.15;S.rainbowTo=0;choices.replaceChildren();setMic(false)}
 $('gGirl').onclick=()=>{S.girl=true;store.save();renderHome()};
 $('gBoy').onclick=()=>{S.girl=false;store.save();renderHome()};
+$('teethBtn').onclick=()=>{S.teeth=!S.teeth;store.save();renderHome()};
 $('hairBtn').onclick=()=>{S.hair=!S.hair;store.save();renderHome()};
 $('name').oninput=e=>{S.name=e.target.value.trim();store.save()};
 $('exitBtn').onclick=()=>{quit();show('home')};
