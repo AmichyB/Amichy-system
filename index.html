@@ -159,7 +159,7 @@ details ul{margin:8px 0 0;padding-inline-start:20px}
           <ul>
             <li>מניחים את הטלפון או הטאבלט במקום יבש ובטוח, מחוץ לטווח המים, ומגבירים את הווליום.</li>
             <li>מאשרים שימוש במיקרופון. הפיה נוני מדברת, שואלת שאלות ומקשיבה לתשובות בעברית.</li>
-            <li>כשהפיה מבקשת, אומרים "קדימה נוני" או "סיימתי". כשיש שלוש אפשרויות אפשר להגיד את השם או את המספר: אחת, שתיים או שלוש.</li>
+            <li>כשהפיה מבקשת, אומרים "קדימה נוני" או "סיימתי". בבחירת צבע ושיקוי אפשר להגיד את השם או את המספר: אחת, שתיים או שלוש.</li>
             <li>אם רעש המים מפריע למיקרופון, המשחק ממשיך לבד אחרי כמה שניות. אפשר גם ללחוץ על הכפתורים.</li>
             <li>כל הרפתקה נמשכת כ־6 עד 8 דקות, ובכל פעם ממלכה, יצור, חידות ואוצר אחרים.</li>
             <li>הכי טוב ב־Chrome באנדרואיד ובמחשב, או ב־Safari באייפון.</li>
@@ -391,7 +391,7 @@ function pickOption(n,options,ord){
     if(p<0)return;found++;if(!best||p>best.p)best={i,p,sure:ex}});
   if(best&&found>1)best.sure=false;return best}
 /* guess:true lets an unsure match come back (sure:false) so the caller can ask "did you say …?" */
-function ask({options=[],any=false,no=false,guess=false,timeout=9000}){
+function ask({options=[],any=false,no=false,guess=false,nums=false,timeout=9000}){
   const tk=S.token;
   return new Promise((res,rej)=>{
     let done=false,stop=()=>{},tm,stall,last="",asked=null,calls=0,thinking=false,pend=null;
@@ -401,7 +401,7 @@ function ask({options=[],any=false,no=false,guess=false,timeout=9000}){
     const arm=ms=>{clearTimeout(tm);tm=setTimeout(()=>pend?fin({i:pend.i,heard:true,sure:false},"מילה דומה"):fin({i:-1,heard:!!last.trim()},"נגמר הזמן"),ms)};
     cancelWait=()=>fin({i:-1});
     options.forEach((o,i)=>{const b=document.createElement('button');b.type='button';b.className='btn';
-      if(options.length===3){const k=document.createElement('span');k.className='e';k.textContent=(i+1)+'.';b.append(k)}
+      if(nums){const k=document.createElement('span');k.className='e';k.textContent=(i+1)+'.';b.append(k)}
       if(o.e){const e=document.createElement('span');e.className='e';e.textContent=o.e;b.append(e)}
       b.append(tx(o.label));b.onclick=()=>fin({i,heard:false},"לחיצה");choices.append(b)});
     setMic(true);
@@ -455,9 +455,9 @@ async function askYes(timeout,long){for(let n=0;;n++){
   const r=await ask({options:[YES],any:true,no:true,timeout:n&&!long?20000:timeout});
   if(r.no&&n<3){await say("wait");continue}return r}}
 /* a choice between three: an unsure match is checked with "I heard …, right?" before it counts */
-async function choose(options,timeout){
+async function choose(options,timeout,nums){
   for(let n=0;;n++){
-    const r=await ask({options,timeout,guess:true});
+    const r=await ask({options,timeout,guess:true,nums});
     if(r.i>=0&&r.sure!==false)return r;
     if(r.i>=0&&options[r.i].clip){
       await say(['conf_q',options[r.i].clip,'conf_end']);
@@ -550,7 +550,7 @@ async function adventure(from){
 
   let ci=Math.floor(Math.random()*3);
   if(on('creature')){
-    await say(['who',...trio.flatMap((c,i)=>['num_'+i,'cn_'+c.i])]);
+    await say(['who',...trio.map(c=>'cn_'+c.i)]);
     r=await choose(trio.map(c=>({e:c.e,label:c.name,keys:c.keys,clip:'cn_'+c.i})),T_.choice*1000);
     if(r.i<0)await say('ipick');else ci=r.i;
   }
@@ -589,7 +589,7 @@ async function adventure(from){
     mission('☁️ ענני הקצף');
     await say('h1');
     await say(['hcol',...cols.flatMap((c,i)=>['num_'+i,'col_'+c.i])]);
-    r=await choose(cols.map(c=>({...c,clip:'col_'+c.i})),T_.choice*1000);
+    r=await choose(cols.map(c=>({...c,clip:'col_'+c.i})),T_.choice*1000,true);
     const col=cols[r.i<0?0:r.i];S.bubbleColor=col.c;
     await say('colok_'+col.i);
     await say('h2');
@@ -632,7 +632,7 @@ async function adventure(from){
     mission('🌈 שיקוי הקשת');
     await say('pot1');
     await say(['potq',...pots.flatMap((p,i)=>['num_'+i,'pot_'+p.i])]);
-    r=await choose(pots.map(p=>({...p,clip:'pot_'+p.i})),T_.choice*1000);
+    r=await choose(pots.map(p=>({...p,clip:'pot_'+p.i})),T_.choice*1000,true);
     const pot=pots[r.i<0?0:r.i];
     await say(['pot_'+pot.i,'potok']);
     await scrub(T_.rinse,'שוטפים את הסבון',{mid:'potmid',fx:p=>{S.gloomTo=.3*(1-p);S.rainbowTo=p},confirm:true});
