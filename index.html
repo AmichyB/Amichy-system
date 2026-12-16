@@ -109,6 +109,10 @@ details ul{margin:8px 0 0;padding-inline-start:20px}
 .ln .tx small{display:block;font-size:12px;color:var(--soft);direction:ltr;text-align:end}
 .ln input{grid-column:1/-1;width:100%;font-size:15px;padding:7px 10px;border-radius:12px;border:1.5px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07)}
 .ln.flag input{border-color:var(--rose);background:rgba(255,143,199,.14)}
+.lg{border-top:1px solid rgba(255,255,255,.12);padding:7px 0 1px;font-size:15px;line-height:1.4;overflow-wrap:anywhere}
+.lg .q{color:var(--soft);font-size:13.5px}
+.lg .h{color:var(--aqua)}
+.lg.miss{background:rgba(255,143,199,.14);border-radius:10px;padding:7px 8px;border-top:0}
 .notes{margin:0;padding-inline-start:20px;font-size:15px;line-height:1.5;color:var(--ink)}
 @keyframes float{50%{transform:translateY(-10px)}}
 @keyframes talk{50%{filter:drop-shadow(0 0 30px var(--gold))}}
@@ -155,6 +159,7 @@ details ul{margin:8px 0 0;padding-inline-start:20px}
           <ul>
             <li>מניחים את הטלפון או הטאבלט במקום יבש ובטוח, מחוץ לטווח המים, ומגבירים את הווליום.</li>
             <li>מאשרים שימוש במיקרופון. הפיה נוני מדברת, שואלת שאלות ומקשיבה לתשובות בעברית.</li>
+            <li>כשהפיה מבקשת, אומרים "קדימה נוני" או "סיימתי". כשיש שלוש אפשרויות אפשר להגיד את השם או את המספר: אחת, שתיים או שלוש.</li>
             <li>אם רעש המים מפריע למיקרופון, המשחק ממשיך לבד אחרי כמה שניות. אפשר גם ללחוץ על הכפתורים.</li>
             <li>כל הרפתקה נמשכת כ־6 עד 8 דקות, ובכל פעם ממלכה, יצור, חידות ואוצר אחרים.</li>
             <li>הכי טוב ב־Chrome באנדרואיד ובמחשב, או ב־Safari באייפון.</li>
@@ -186,6 +191,12 @@ details ul{margin:8px 0 0;padding-inline-start:20px}
         <h2>ההערות שלי על ההקלטות · <span id="admNoteN">0</span></h2>
         <ol class="notes" id="admNotes"></ol>
         <div class="row"><button class="mini" id="admCopy" type="button">📋 להעתיק את ההערות</button></div>
+      </div>
+      <div class="box">
+        <h2>יומן שמיעה</h2>
+        <p class="hint">לכל שאלה במשחק: מה המיקרופון שמע ומה המשחק הבין. שורה ורודה היא תשובה שלא הובנה. רק מי שמנהל את המשחק רואה את היומן.</p>
+        <div id="admLog" style="display:flex;flex-direction:column;gap:8px"></div>
+        <div class="row"><button class="mini" id="admLogClear" type="button">למחוק את היומן</button></div>
       </div>
       <div class="box">
         <h2>איפוס</h2>
@@ -252,7 +263,7 @@ const SECS=[['intro','🏰 פתיחה וסיפור הממלכה'],['creature','�
   ['bonus','⭐ משימת בונוס'],['rinse','🌈 שיקוי הקשת ושטיפה'],['towel','🧖 מגבת'],['teeth','🦷 צחצוח שיניים']];
 const SEC_T={prep1:[['prep1','משך']],prep2:[['prep2','משך']],wet:[['wet','משך']],hair:[['hair','קרצוף עם שמפו'],['hair2','שטיפת השמפו']],
   soap:[['soap','כל אחד משלושת חלקי הגוף']],bonus:[['bonus','משך']],rinse:[['rinse','שטיפת הסבון']],teeth:[['teeth0','הכנת מברשת ומשחה'],['teeth','כל אחד משלושת החלקים']]};
-const GEN_T=[['yes','המתנה לתשובת "כן"'],['choice','המתנה לבחירה בין אפשרויות'],['done','המתנה אחרי "סיימת?"'],['more','תוספת זמן כשמבקשים "עוד"']];
+const GEN_T=[['yes','המתנה לתשובת "כן"'],['choice','המתנה לבחירה בין אפשרויות'],['done','המתנה אחרי "סיימנו?"'],['more','תוספת זמן כשמבקשים "עוד"']];
 const SEC_LINES={intro:/^(hello|k_.*|v_\d+|ready|go_heard|go)$/,creature:/^(who|cn_\d+|ipick|chosen_\d+)$/,prep1:/^prep1/,prep2:/^prep2/,wet:/^m1[ab]$/,
   spell:/^(spell|sp_\d+|gate.*)$/,hair:/^(h\d|hcol|hmid|col_\d+|colok_\d+)$/,soap:/^(soap.*|p\d|ok\d|clean_.)$/,riddle:/^(riddle|rq_\d+|ra_\d+|right|hard)$/,
   bonus:/^bonus/,rinse:/^(pot.*|free_\d+|gift_.|tr_\d+)$/,towel:/^towel$/,teeth:/^teeth\d$/};
@@ -369,54 +380,106 @@ async function say(ids){const tk=S.token;ids=[].concat(ids);
   const texts=ids.map(id=>tx(L[id][1]));bubble.textContent=texts.join(' ');fairy.classList.add('talk');
   for(let i=0;i<ids.length;i++){const ok=await playClip(ids[i]);alive(tk);if(!ok){await speak(texts[i]);alive(tk)}}
   fairy.classList.remove('talk');await sleep(220)}
-function ask({options=[],any=false,no=false,timeout=9000}){
+/* which answer does the heard text point to? the one mentioned last wins; an exact word is "sure", a near-miss or two different answers is not */
+function pickOption(n,options,ord){
+  const w=n.split(/\s+/).filter(Boolean);let best=null,found=0;
+  options.forEach((o,i)=>{if(!o.keys||o.neg)return;let p=-1,ex=false;
+    for(const k of o.keys.concat(ord?ORD[i]:[])){
+      if(k.includes(" ")){if(n.includes(k)){p=w.length;ex=true}continue}
+      for(let j=0;j<w.length;j++){const x=w[j],e=x===k||(k.length>=3&&x.includes(k));
+        if((e||(k.length>=4&&(near(x,k)||near(bare(x),k))))&&j>=p){ex=e||(j===p&&ex);p=j}}}
+    if(p<0)return;found++;if(!best||p>best.p)best={i,p,sure:ex}});
+  if(best&&found>1)best.sure=false;return best}
+/* guess:true lets an unsure match come back (sure:false) so the caller can ask "did you say …?" */
+function ask({options=[],any=false,no=false,guess=false,timeout=9000}){
   const tk=S.token;
   return new Promise((res,rej)=>{
-    let done=false,stop=()=>{},tm;
-    const fin=v=>{if(done)return;done=true;clearTimeout(tm);stop();setMic(false);choices.replaceChildren();tk===S.token?res(v):rej(ABORT)};
+    let done=false,stop=()=>{},tm,stall,last="",asked=null,calls=0,thinking=false,pend=null;
+    const question=bubble.textContent,deadline=Date.now()+timeout;
+    const fin=(v,via)=>{if(done)return;done=true;clearTimeout(tm);clearTimeout(stall);stop();setMic(false);choices.replaceChildren();
+      if(tk===S.token){logAnswer(question,options,last,v,via);res(v)}else rej(ABORT)};
+    const arm=ms=>{clearTimeout(tm);tm=setTimeout(()=>pend?fin({i:pend.i,heard:true,sure:false},"מילה דומה"):fin({i:-1,heard:!!last.trim()},"נגמר הזמן"),ms)};
     cancelWait=()=>fin({i:-1});
     options.forEach((o,i)=>{const b=document.createElement('button');b.type='button';b.className='btn';
+      if(options.length===3){const k=document.createElement('span');k.className='e';k.textContent=(i+1)+'.';b.append(k)}
       if(o.e){const e=document.createElement('span');e.className='e';e.textContent=o.e;b.append(e)}
-      b.append(tx(o.label));b.onclick=()=>fin({i,heard:false});choices.append(b)});
+      b.append(tx(o.label));b.onclick=()=>fin({i,heard:false},"לחיצה");choices.append(b)});
     setMic(true);
-    tm=setTimeout(()=>fin({i:-1,heard:false}),S.canListen?timeout:timeout+5000);
-    const question=bubble.textContent;let thinking=false;
-    stop=startRec((all,show,final)=>{const h=$('heard');if(h)h.textContent=show.trim().slice(-36);
-      if(done||thinking)return;
-      const n=norm(all);let i=options.findIndex(o=>o.keys&&hit(n,o.keys));
-      if(i<0&&options.length===3)i=ORD.findIndex(k=>hit(n,k));
-      if(i>=0)return fin({i,heard:true});
-      if(no&&hit(n,NO_KEYS))return fin({i:-1,no:true,heard:true});
-      if(!final||n.trim().length<2)return;
-      if(!sampler)return any?fin({i:-1,heard:true}):0;
-      thinking=true;clearTimeout(tm);if(h)h.textContent=show.trim().slice(-28)+" 🤔";
-      understand(question,options,show).then(a=>{thinking=false;if(done)return;
-        if(a==="no"&&no)return fin({i:-1,no:true,heard:true});
-        if(Number.isInteger(a)&&a>=0&&a<options.length)return fin({i:a,heard:true});
-        if(any)return fin({i:-1,heard:true});
-        tm=setTimeout(()=>fin({i:-1,heard:true}),5000)})});
+    arm(S.canListen?timeout:timeout+5000);
+    /* Claude works out an answer the word lists missed */
+    const judge=text=>{if(done||thinking||text===asked)return;
+      if(!sampler||calls>=3){if(pend)return fin({i:pend.i,heard:true,sure:false},"מילה דומה");if(any)fin({i:-1,heard:true},"דיבור");return}
+      thinking=true;calls++;asked=text;clearTimeout(tm);const h=$('heard');if(h)h.textContent=text.trim().slice(-28)+" 🤔";
+      understand(question,options,text).then(r=>{thinking=false;if(done)return;
+        if(r.a==="no"&&no)return fin({i:-1,no:true,heard:true},"Claude");
+        if(Number.isInteger(r.a)&&r.a>=0&&r.a<options.length&&(r.sure||guess))return fin({i:r.a,heard:true,sure:!!r.sure},"Claude");
+        if(pend)return fin({i:pend.i,heard:true,sure:false},"מילה דומה");
+        if(any)return fin({i:-1,heard:true},"Claude");
+        arm(Math.max(6000,deadline-Date.now()));if(last!==asked&&norm(last).trim().length>=2)judge(last)})};
+    stop=startRec((all,show,final)=>{const h=$('heard');if(h&&!thinking)h.textContent=show.trim().slice(-36);
+      if(done)return;last=show;const n=norm(all);
+      /* "not yet / wait / no" wins over a yes-word in the same sentence ("עוד לא סיימתי") */
+      if(no&&hit(n,NO_KEYS))return fin({i:-1,no:true,heard:true},"מילה");
+      const ng=options.findIndex(o=>o.neg&&hit(n,o.keys));if(ng>=0)return fin({i:ng,heard:true},"מילה");
+      const pk=pickOption(n,options,options.length===3);
+      if(pk&&(pk.sure||!guess))return fin({i:pk.i,heard:true},"מילה");
+      pend=pk||pend;
+      if(n.trim().length<2)return;
+      clearTimeout(stall);
+      if(final)judge(show);else stall=setTimeout(()=>judge(show),1500)});
   });
 }
-const YES={label:"כן! ✨",keys:["כן","קן","כאן","חן","כם","yes","ken","מוכנה","מוכן","בטח","יאללה","סיימתי","גמרתי","קדימה","אוקיי","אוקי","בסדר","כמובן","נכון","עשיתי","אמרתי"]};
+const YES={label:"כן! ✨",keys:["כן","קן","כאן","חן","כם","yes","ken","מוכנה","מוכן","בטח","יאללה","סיימתי","גמרתי","קדימה","נוני","אוקיי","אוקי","בסדר","כמובן","נכון","עשיתי","אמרתי"]};
 const NO_KEYS=["לא","רגע","חכי","תחכי","חכה","שנייה","שניה","עוד","עדיין","דקה","לאט","no"];
-const MORE={label:"עוד קצת ⏳",keys:NO_KEYS};
-const ORD=[["ראשון","ראשונה","הראשון","הראשונה","אחד","אחת"],["שני","שנייה","שניה","השני","השנייה","אמצע","שתיים"],["שלישי","שלישית","השלישי","אחרון","אחרונה","שלוש"]];
+const MORE={label:"עוד קצת ⏳",keys:NO_KEYS,neg:true};
+const NOPE={label:"לא ✋",keys:NO_KEYS,neg:true};
+const ORD=[["ראשון","ראשונה","הראשון","הראשונה","אחד","אחת","1"],["שני","שנייה","שניה","השני","השנייה","אמצע","שתיים","שתים","שניים","2"],["שלישי","שלישית","השלישי","אחרון","אחרונה","שלוש","שלושה","3"]];
 /* inside a Claude artifact, Claude works out what a fuzzy answer meant */
 let sampler=null;
 if(inArtifact)window.claude.use("sample").then(s=>{sampler=s||null}).catch(()=>{});
 function understand(question,options,heard){
-  const list=options.map((o,i)=>i+": "+tx(o.label)+(o.keys?" ("+o.keys.slice(0,6).join(", ")+")":"")).join("\n");
-  const prompt="A young child is playing a Hebrew voice game in the shower. The fairy just said: \""+question+"\"\nPossible answers:\n"+list+
-    "\nSpeech-to-text heard the child say (may be garbled by water noise or mis-heard): \""+heard.trim().slice(-120)+"\"\n"+
-    "Decide which answer the child meant. Reply with JSON only: {\"a\": N} where N is the answer number, or {\"a\": \"no\"} if the child means no / wait / not yet / more time, or {\"a\": -1} if it is unclear or a wrong answer.";
-  const call=sampler.json(prompt,{modelTier:"quick"}).then(v=>v&&v.a,e=>{if(e&&(e.code==="not_granted"||e.code==="rate_limited"))sampler=null;return -1});
-  return Promise.race([call,new Promise(r=>setTimeout(()=>r(-1),4500))])}
+  const list=options.map((o,i)=>i+": "+tx(o.hint||o.label)+(o.keys?" (words that count: "+o.keys.slice(0,8).join(", ")+")":"")).join("\n");
+  const prompt="A young Hebrew-speaking child (about 3 to 7 years old) is playing a voice game in the shower. The fairy just said: \""+question.slice(-300)+"\"\n"+
+    "Possible answers:\n"+list+"\n"+
+    "A speech-to-text engine heard the child say: \""+heard.trim().slice(-140)+"\"\n"+
+    "The transcript is unreliable. There is water noise; small children drop or swap sounds (for example r/l, sh/s, a missing first syllable); and the engine often replaces a rare word or a name with a common word that sounds similar. Part of it may be the fairy's own voice or noise.\n"+
+    "Decide which answer the child most likely meant. Compare by SOUND, not only spelling: an answer whose words sound close to something in the transcript counts. "+
+    (options.length===3?"A number or ordinal (אחת, השני, 3, האחרון) means the position in the list: אחת is answer 0, שתיים is answer 1, שלוש is answer 2. ":"")+
+    "Reply with JSON only: {\"a\": N, \"sure\": true or false} where N is the answer number as listed, and \"sure\" is false when it is only your best guess. "+
+    "Reply {\"a\": \"no\"} if the child means no / wait / not yet / more time. Reply {\"a\": -1} only if nothing in the transcript points to any answer.";
+  const none={a:-1};
+  const call=sampler.json(prompt,{modelTier:"quick"}).then(v=>v&&typeof v==="object"?v:none,e=>{if(e&&(e.code==="not_granted"||e.code==="rate_limited"))sampler=null;return none});
+  return Promise.race([call,new Promise(r=>setTimeout(()=>r(none),4500))])}
 const DONE_KEYS=["סיימתי","גמרתי","מוכנה","מוכן","זהו","עשיתי","נרטבתי","בפנים","נכנסתי","הצלחתי"];
 async function askYes(timeout,long){for(let n=0;;n++){
   const r=await ask({options:[YES],any:true,no:true,timeout:n&&!long?20000:timeout});
   if(r.no&&n<3){await say("wait");continue}return r}}
-async function choose(options,timeout){let r=await ask({options,timeout});
-  if(r.i<0&&S.canListen){await say("again");r=await ask({options,timeout})}return r}
+/* a choice between three: an unsure match is checked with "I heard …, right?" before it counts */
+async function choose(options,timeout){
+  for(let n=0;;n++){
+    const r=await ask({options,timeout,guess:true});
+    if(r.i>=0&&r.sure!==false)return r;
+    if(r.i>=0&&options[r.i].clip){
+      await say(['conf_q',options[r.i].clip,'conf_end']);
+      const c=await ask({options:[YES,NOPE],no:true,timeout:10000});
+      if(c.i===0||(c.i<0&&!c.no))return r}
+    else if(r.i>=0)return r;
+    if(n>=1||!S.canListen)return{i:-1};
+    await say("again")}}
+/* ---------- hearing log: what was asked, what the microphone heard, what the game understood ---------- */
+const LOG={id:null,at:0,test:false,items:[]};let logT=null,canLog=false;
+if(inArtifact)window.claude.use("user").then(u=>u&&u.canEdit()).then(v=>{canLog=!!v}).catch(()=>{});
+const localLogs=()=>{try{const a=JSON.parse(localStorage.getItem('bubbleLog')||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
+function logPush(q,heard,r,via,ok){
+  if(!LOG.id||LOG.items.length>=150)return;
+  LOG.items.push({q:(q||'').trim().slice(-90),h:(heard||'').trim().slice(-90),r,v:via||'',ok:ok?1:0});
+  try{const all=localLogs().filter(s=>s.id!==LOG.id);all.unshift({id:LOG.id,at:LOG.at,test:LOG.test,items:LOG.items});localStorage.setItem('bubbleLog',JSON.stringify(all.slice(0,8)))}catch(e){}
+  if(!DB||!canLog)return;clearTimeout(logT);
+  logT=setTimeout(()=>{const id=LOG.id,data={at:LOG.at,test:LOG.test,items:LOG.items.slice()};dbQ=dbQ.then(()=>DB.doc('log/'+id).set(data)).catch(()=>{})},4000)}
+function logAnswer(q,options,heard,v,via){
+  if(!via)return;const got=v.no||v.i>=0;
+  const r=v.no?'לא / רגע':v.i>=0&&options[v.i]?tx(options[v.i].label)+(v.sure===false?' (ניחוש)':''):(heard&&heard.trim()?'לא הובן':'אין תשובה');
+  logPush(q,heard,r,via,got)}
 function gem(){S.gems++;$('gems').textContent=S.gems;if(!S.keep)store.save();chime();burst(.5,.42,26);
   const f=document.createElement('div');f.className='fly';f.textContent='💎';$('stage').append(f);setTimeout(()=>f.remove(),1200)}
 function mission(t){$('mission').textContent=t}
@@ -427,12 +490,17 @@ async function scrub(sec,label,{mid,fx,confirm=true,foam=true,early=true}={}){
   const run=async(s,sayMid)=>{
     let st=performance.now();const dur=s*1000;let said=!sayMid;S.scrub={st,dur,fx};
     /* keep listening while she washes: "done" ends early, "wait / no" pauses, anything unclear goes to Claude */
-    let cmd=null,stopL=()=>{},calls=0,busy=false;const what=bubble.textContent;
+    let cmd=null,stopL=()=>{},calls=0,busy=false,seen="";const what=bubble.textContent;
     const listen=()=>{cmd=null;if(!S.canListen)return;setMic(true);stopL=startRec((all,show,final)=>{
       const hd=$("heard");if(hd)hd.textContent=show.trim().slice(-36);if(cmd)return;const n=norm(all);
-      if(hit(n,DONE_KEYS))cmd="done";else if(hit(n,NO_KEYS))cmd="wait";
-      else if(final&&sampler&&!busy&&calls<5&&n.trim().length>2){busy=true;calls++;
-        understand(what,[{label:"סיימתי / מוכנה / אני בפנים",keys:DONE_KEYS}],show).then(a=>{busy=false;if(cmd)return;if(a===0)cmd="done";else if(a==="no")cmd="wait"})}})};
+      if(hit(n,NO_KEYS)){cmd="wait";logPush(label,show,'רגע','מילה',1)}
+      else if(hit(n,DONE_KEYS)){cmd="done";logPush(label,show,'סיימתי','מילה',1)}
+      else if(final&&n.trim().length>2&&show!==seen){seen=show;
+        if(!sampler||busy||calls>=5)return logPush(label,show,'לא הובן','',0);
+        busy=true;calls++;
+        understand(what,[{label:"סיימתי / מוכנה / אני בפנים",keys:DONE_KEYS}],show).then(r=>{busy=false;
+          const c=r.a===0&&r.sure!==false?"done":r.a==="no"?"wait":null;
+          logPush(label,show,c==="done"?'סיימתי':c?'רגע':'לא הובן','Claude',c?1:0);if(c&&!cmd)cmd=c})}})};
     const hush=()=>{stopL();stopL=()=>{};setMic(false)};
     try{listen();
     const b=document.createElement('button');b.type='button';b.className='btn ghost';b.textContent='סיימתי ✓';b.hidden=true;b.onclick=()=>{over=true};choices.replaceChildren(b);
@@ -466,7 +534,7 @@ async function adventure(from){
   const trio=pick(fresh.length>=3?fresh:CREATURES,3);
   const si=Math.floor(Math.random()*SPELLS.length),spell=SPELLS[si];
   const cols=pick(COLORS,3),pots=pick(POTION,3),riddle=rnd(RIDDLES),T=rnd(TREASURES),bonus=rnd(BONUS);
-  preload(Object.keys(L).filter(id=>!/_\d+$|^k_/.test(id)).concat(['k_'+K.id,'v_'+V.i,'sp_'+si,'rq_'+riddle.i,'ra_'+riddle.i,'tr_'+T.i,'bonus_'+bonus.i],
+  preload(Object.keys(L).filter(id=>!/_\d+$|^k_/.test(id)).concat(['num_0','num_1','num_2','k_'+K.id,'v_'+V.i,'sp_'+si,'rq_'+riddle.i,'ra_'+riddle.i,'tr_'+T.i,'bonus_'+bonus.i],
     trio.flatMap(c=>['cn_'+c.i,'chosen_'+c.i,'soap_'+c.i,'free_'+c.i]),cols.flatMap(c=>['col_'+c.i,'colok_'+c.i]),pots.map(p=>'pot_'+p.i)));
   $('hero').hidden=true;$('creature').classList.remove('joy');mission(K.name);
   let r;
@@ -482,8 +550,8 @@ async function adventure(from){
 
   let ci=Math.floor(Math.random()*3);
   if(on('creature')){
-    await say(['who',...trio.map(c=>'cn_'+c.i)]);
-    r=await choose(trio.map(c=>({e:c.e,label:c.name,keys:c.keys})),T_.choice*1000);
+    await say(['who',...trio.flatMap((c,i)=>['num_'+i,'cn_'+c.i])]);
+    r=await choose(trio.map(c=>({e:c.e,label:c.name,keys:c.keys,clip:'cn_'+c.i})),T_.choice*1000);
     if(r.i<0)await say('ipick');else ci=r.i;
   }
   const C=S.C=trio[ci],cg=C.f?'f':'m';$('creature').textContent=C.e;$('hero').hidden=false;setDirty(1);
@@ -520,8 +588,8 @@ async function adventure(from){
   if(on('hair')){
     mission('☁️ ענני הקצף');
     await say('h1');
-    await say(['hcol',...cols.map(c=>'col_'+c.i)]);
-    r=await choose(cols,T_.choice*1000);
+    await say(['hcol',...cols.flatMap((c,i)=>['num_'+i,'col_'+c.i])]);
+    r=await choose(cols.map(c=>({...c,clip:'col_'+c.i})),T_.choice*1000);
     const col=cols[r.i<0?0:r.i];S.bubbleColor=col.c;
     await say('colok_'+col.i);
     await say('h2');
@@ -543,7 +611,7 @@ async function adventure(from){
       await say('ok'+i);
       if(i===1&&!CFG.off.riddle){
         await say(['riddle','rq_'+riddle.i]);
-        r=await ask({options:[{label:'אני [יודעת|יודע]! 💡',keys:riddle.keys}],any:true,timeout:T_.choice*1000});
+        r=await ask({options:[{label:'אני [יודעת|יודע]! 💡',hint:'התשובה הנכונה לחידה: '+riddle.a,keys:riddle.keys}],any:true,timeout:T_.choice*1000});
         await say(r.i===0?['right','ra_'+riddle.i]:['ra_'+riddle.i,'hard']);
       }
     }
@@ -563,8 +631,8 @@ async function adventure(from){
   if(on('rinse')){
     mission('🌈 שיקוי הקשת');
     await say('pot1');
-    await say(['potq',...pots.map(p=>'pot_'+p.i)]);
-    r=await choose(pots,T_.choice*1000);
+    await say(['potq',...pots.flatMap((p,i)=>['num_'+i,'pot_'+p.i])]);
+    r=await choose(pots.map(p=>({...p,clip:'pot_'+p.i})),T_.choice*1000);
     const pot=pots[r.i<0?0:r.i];
     await say(['pot_'+pot.i,'potok']);
     await scrub(T_.rinse,'שוטפים את הסבון',{mid:'potmid',fx:p=>{S.gloomTo=.3*(1-p);S.rainbowTo=p},confirm:true});
@@ -592,7 +660,7 @@ async function adventure(from){
 }
 
 /* ---------- screens ---------- */
-function show(id){for(const s of['home','game','end','admin'])$(s).hidden=s!==id;if(id!=='game'&&D&&D.active())D.stop().catch(()=>{});if(id==='home')renderHome();if(id==='admin')renderAdmin()}
+function show(id){for(const s of['home','game','end','admin'])$(s).hidden=s!==id;if(id!=='game'&&D&&D.active())D.stop().catch(()=>{});if(id==='home')renderHome();if(id==='admin'){renderAdmin();loadLogs()}}
 function renderHome(){
   $('name').value=S.name||'';$('gGirl').setAttribute('aria-pressed',S.girl);$('gBoy').setAttribute('aria-pressed',!S.girl);
   $('teethBtn').setAttribute('aria-pressed',S.teeth);$('teethBtn').textContent=S.teeth?'🦷 מצחצחים שיניים בסוף':'🦷 היום בלי צחצוח שיניים';$('hairBtn').setAttribute('aria-pressed',S.hair);$('hairBtn').textContent=S.hair?'🧴 היום חופפים שיער':'🚿 היום בלי חפיפת שיער';
@@ -615,6 +683,7 @@ $('exitBtn').onclick=()=>{quit();show(S.back||'home')};
 $('againBtn').onclick=()=>{quit();show(S.back||'home')};
 $('bubble').onclick=()=>skipSpeech();
 function begin(from){
+  LOG.id='s'+Date.now().toString(36);LOG.at=Date.now();LOG.test=!!from;LOG.items=[];
   S.back=from?'admin':'home';
   startDictation();quit();chime([659,784,1047]);warmMic();
   try{player.src=SILENT;const u=player.play();u&&u.catch&&u.catch(()=>{})}catch(e){}
@@ -677,6 +746,22 @@ function renderAdmin(){
   section('misc','💬 משפטים כלליים',Object.keys(L).filter(k=>!used.has(k)));
   const g=$('admGen');g.replaceChildren();GEN_T.forEach(([k,lab])=>g.append(numField(k,lab)));
   renderNotes()}
+let logSessions=[];
+function renderLog(){const box=$('admLog');box.replaceChildren();$('admLogClear').hidden=!logSessions.length;
+  if(!logSessions.length)return box.append(el('p','hint','היומן ריק. אחרי משחק אחד יופיעו כאן התשובות.'));
+  logSessions.slice(0,12).forEach((s,k)=>{const d=el('details','sec');d.open=k===0&&openSecs.has('log');if(k===0)d.ontoggle=()=>d.open?openSecs.add('log'):openSecs.delete('log');
+    const miss=s.items.filter(x=>!x.ok).length,t=new Date(s.at);
+    const sm=el('summary');sm.append(el('span','nm',t.toLocaleDateString('he-IL',{day:'numeric',month:'numeric'})+' · '+t.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})+(s.test?' · בדיקה':'')),
+      el('span','cnt',s.items.length+' תשובות · '+miss+' לא הובנו'));
+    const body=el('div','secbody');body.style.gap='4px';
+    s.items.forEach(x=>{const r=el('div','lg'+(x.ok?'':' miss'));r.append(el('div','q',x.q),el('div','h','🎤 '+(x.h||'(שקט)')),el('div','','➜ '+x.r+(x.v?' · '+x.v:'')));body.append(r)});
+    d.append(sm,body);box.append(d)})}
+function loadLogs(){const loc=localLogs();logSessions=loc;renderLog();
+  if(!DB||!canLog)return;
+  DB.collection('log').orderBy('at','desc').limit(40).get().then(s=>{const m=new Map(loc.map(x=>[x.id,x]));
+    s.docs.forEach(d=>{const v=d.data();if(!v||!Array.isArray(v.items))return;const o=m.get(d.id);if(!o||o.items.length<=v.items.length)m.set(d.id,{id:d.id,at:v.at||0,test:!!v.test,items:v.items})});
+    logSessions=[...m.values()].sort((x,y)=>y.at-x.at);renderLog();
+    s.docs.slice(25).forEach(d=>DB.doc('log/'+d.id).delete().catch(()=>{}))}).catch(()=>{})}
 $('adminBtn').onclick=()=>show('admin');
 $('admBack').onclick=()=>{skipSpeech();show('home')};
 $('admCopy').onclick=()=>{const t=Object.keys(NOTES).map(id=>id+' | '+tx(L[id][1])+' | '+NOTES[id]).join('\n');
@@ -685,6 +770,8 @@ let armed=null;
 function twoStep(btn,label,act){btn.onclick=()=>{if(armed!==btn){armed=btn;btn.textContent='בטוח? לחיצה נוספת לאישור';setTimeout(()=>{if(armed===btn){armed=null;btn.textContent=label}},4000);return}
   armed=null;btn.textContent=label;act()}}
 twoStep($('admReset'),'להחזיר את ההגדרות לברירת המחדל',()=>{applyCfg(null);saveCfg();renderAdmin()});
+twoStep($('admLogClear'),'למחוק את היומן',()=>{const ids=logSessions.map(s=>s.id);try{localStorage.removeItem('bubbleLog')}catch(e){}
+  if(DB&&canLog)ids.forEach(id=>DB.doc('log/'+id).delete().catch(()=>{}));LOG.items=[];logSessions=[];renderLog()});
 twoStep($('admAlbum'),'לאפס אלבום ואבני חן',()=>{S.gems=0;S.book=[];store.save();$('admAlbum').textContent='✓ האלבום אופס'});
 $('shareBtn').onclick=async()=>{
   const data={title:'ממלכת הבועות',text:'משחק מקלחת קסום בעברית, עם פיה שמדברת ומקשיבה 🧚‍♀️🫧',url:location.href};
