@@ -84,6 +84,32 @@ details ul{margin:8px 0 0;padding-inline-start:20px}
 .big{font-size:clamp(80px,24vw,130px);line-height:1}
 .toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:var(--gold);color:#3b1f6e;font-weight:600;border-radius:999px;padding:8px 18px;z-index:5}
 
+
+.adm{text-align:start;gap:14px}
+.adm h1{font-size:clamp(40px,11vw,60px);text-align:center}
+.adm .hint{font-size:15px;color:var(--soft);margin:0;line-height:1.45}
+.sec{background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:18px;padding:10px 12px;font-size:16px;color:var(--ink)}
+.sec.off{opacity:.55}
+.sec summary{display:flex;align-items:center;gap:8px;text-align:start;font-size:17.5px;font-weight:600;color:var(--ink);list-style:none}
+.sec summary::-webkit-details-marker{display:none}
+.sec summary .nm{flex:1;min-width:0}
+.sec summary .cnt{font-size:13.5px;font-weight:400;color:var(--soft);white-space:nowrap}
+.tog{border:1.5px solid var(--line);background:rgba(255,255,255,.08);border-radius:999px;padding:5px 12px;font-size:14.5px;font-weight:600;min-width:64px}
+.tog[aria-pressed="true"]{background:var(--gold);color:#3b1f6e;border-color:var(--gold)}
+.tog:disabled{opacity:.6;cursor:default}
+.secbody{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.fld{display:flex;align-items:center;gap:8px;font-size:15.5px;color:var(--soft)}
+.fld span{flex:1}
+.fld input{width:84px;text-align:center;font-size:17px;font-weight:600;padding:6px 8px;border-radius:12px;border:1.5px solid var(--line);background:rgba(255,255,255,.1)}
+.mini{border:1.5px solid var(--line);background:rgba(255,255,255,.1);border-radius:999px;padding:7px 14px;font-size:15.5px;font-weight:600}
+.mini.go{background:linear-gradient(135deg,var(--rose),var(--violet));border-color:var(--gold)}
+.ln{display:grid;grid-template-columns:auto 1fr;gap:6px 8px;align-items:start;border-top:1px solid rgba(255,255,255,.12);padding-top:8px}
+.ln .play{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line);background:rgba(255,255,255,.1);font-size:16px}
+.ln .tx{font-size:16px;line-height:1.4;color:var(--ink);overflow-wrap:anywhere}
+.ln .tx small{display:block;font-size:12px;color:var(--soft);direction:ltr;text-align:end}
+.ln input{grid-column:1/-1;width:100%;font-size:15px;padding:7px 10px;border-radius:12px;border:1.5px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07)}
+.ln.flag input{border-color:var(--rose);background:rgba(255,143,199,.14)}
+.notes{margin:0;padding-inline-start:20px;font-size:15px;line-height:1.5;color:var(--ink)}
 @keyframes float{50%{transform:translateY(-10px)}}
 @keyframes talk{50%{filter:drop-shadow(0 0 30px var(--gold))}}
 @keyframes joy{25%{transform:translateY(-18px) rotate(-8deg)}75%{transform:translateY(-18px) rotate(8deg)}}
@@ -135,6 +161,38 @@ details ul{margin:8px 0 0;padding-inline-start:20px}
           </ul>
         </details>
         <p class="status" id="status"></p>
+      </div>
+      <div class="row">
+        <button class="btn ghost" id="adminBtn" type="button" style="font-size:17px;padding:9px 18px">⚙️ ניהול המשחק (להורים)</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="admin" hidden>
+    <div class="card adm">
+      <h1>ניהול המשחק</h1>
+      <div class="row"><button class="mini" id="admBack" type="button">→ חזרה למסך הראשי</button></div>
+      <p class="status" id="admSync" style="text-align:center"></p>
+      <div class="box">
+        <h2>שלבי המשחק, לפי הסדר</h2>
+        <p class="hint">לכל שלב: הפעלה או כיבוי, משך בשניות, כפתור לשחק ישר מהשלב הזה, וכל המשפטים שהפיה אומרת בו. ▶ משמיע משפט. אם משהו לא נשמע טוב, כותבים הערה מתחת למשפט.</p>
+        <div id="admSecs" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+      <div class="box">
+        <h2>זמני המתנה (בשניות)</h2>
+        <div id="admGen" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+      <div class="box">
+        <h2>ההערות שלי על ההקלטות · <span id="admNoteN">0</span></h2>
+        <ol class="notes" id="admNotes"></ol>
+        <div class="row"><button class="mini" id="admCopy" type="button">📋 להעתיק את ההערות</button></div>
+      </div>
+      <div class="box">
+        <h2>איפוס</h2>
+        <div class="row">
+          <button class="mini" id="admReset" type="button">להחזיר את ההגדרות לברירת המחדל</button>
+          <button class="mini" id="admAlbum" type="button">לאפס אלבום ואבני חן</button>
+        </div>
       </div>
     </div>
   </section>
@@ -188,6 +246,23 @@ const S={token:0,girl:true,hair:true,teeth:true,name:'',gems:0,book:[],lastK:'',
 const store={load(){try{Object.assign(S,JSON.parse(localStorage.getItem('bubbleKingdom')||'{}'))}catch(e){}},
   save(){try{localStorage.setItem('bubbleKingdom',JSON.stringify({girl:S.girl,hair:S.hair,teeth:S.teeth,name:S.name,gems:S.gems,book:S.book,lastK:S.lastK}))}catch(e){}}};
 store.load();
+/* ---------- admin config: which sections run and for how long ---------- */
+const SECS=[['intro','🏰 פתיחה וסיפור הממלכה'],['creature','🦄 בחירת היצור'],['prep1','🧺 בגדים לסל הכביסה'],['prep2','🌡️ מכוונים את המים'],
+  ['wet','🚿 שער המים: נרטבים'],['spell','🪄 מילת הקסם'],['hair','☁️ חפיפת שיער'],['soap','🧼 מסתבנים ומצילים את היצור'],['riddle','💡 חידה'],
+  ['bonus','⭐ משימת בונוס'],['rinse','🌈 שיקוי הקשת ושטיפה'],['towel','🧖 מגבת'],['teeth','🦷 צחצוח שיניים']];
+const SEC_T={prep1:[['prep1','משך']],prep2:[['prep2','משך']],wet:[['wet','משך']],hair:[['hair','קרצוף עם שמפו'],['hair2','שטיפת השמפו']],
+  soap:[['soap','כל אחד משלושת חלקי הגוף']],bonus:[['bonus','משך']],rinse:[['rinse','שטיפת הסבון']],teeth:[['teeth0','הכנת מברשת ומשחה'],['teeth','כל אחד משלושת החלקים']]};
+const GEN_T=[['yes','המתנה לתשובת "כן"'],['choice','המתנה לבחירה בין אפשרויות'],['done','המתנה אחרי "סיימת?"'],['more','תוספת זמן כשמבקשים "עוד"']];
+const SEC_LINES={intro:/^(hello|k_.*|v_\d+|ready|go_heard|go)$/,creature:/^(who|cn_\d+|ipick|chosen_\d+)$/,prep1:/^prep1/,prep2:/^prep2/,wet:/^m1[ab]$/,
+  spell:/^(spell|sp_\d+|gate.*)$/,hair:/^(h\d|hcol|hmid|col_\d+|colok_\d+)$/,soap:/^(soap.*|p\d|ok\d|clean_.)$/,riddle:/^(riddle|rq_\d+|ra_\d+|right|hard)$/,
+  bonus:/^bonus/,rinse:/^(pot.*|free_\d+|gift_.|tr_\d+)$/,towel:/^towel$/,teeth:/^teeth\d$/};
+const DEF_T={prep1:60,prep2:75,wet:25,hair:50,hair2:35,soap:30,bonus:22,rinse:45,teeth0:45,teeth:40,yes:15,choice:18,done:15,more:20};
+const CFG={off:{},t:{...DEF_T}};let NOTES={};
+function applyCfg(c){CFG.off={};if(c&&c.off)for(const s of SECS)if(c.off[s[0]])CFG.off[s[0]]=true;
+  CFG.t={...DEF_T};if(c&&c.t)for(const k in DEF_T){const v=Math.round(+c.t[k]);if(v>=3&&v<=900)CFG.t[k]=v}}
+function applyNotes(n){NOTES={};if(n)for(const k in n)if(L[k]&&typeof n[k]==='string'&&n[k].trim())NOTES[k]=n[k].slice(0,300)}
+try{const a=JSON.parse(localStorage.getItem('bubbleAdmin')||'{}');applyCfg(a.cfg);applyNotes(a.notes)}catch(e){}
+const saveLocal=()=>{try{localStorage.setItem('bubbleAdmin',JSON.stringify({cfg:CFG,notes:NOTES}))}catch(e){}};
 const tx=s=>s.replace(/\[([^|\]]*)\|([^\]]*)\]/g,(m,f,b)=>S.girl?f:b)
   .replace(/<([^|>]*)\|([^>]*)>/g,(m,f,b)=>S.C&&S.C.f?f:b)
   .replaceAll('{name}',S.name||(S.girl?'גיבורה':'גיבור')).replaceAll('{gunk}',S.V?S.V.gunk:'');
@@ -342,7 +417,7 @@ async function askYes(timeout,long){for(let n=0;;n++){
   if(r.no&&n<3){await say("wait");continue}return r}}
 async function choose(options,timeout){let r=await ask({options,timeout});
   if(r.i<0&&S.canListen){await say("again");r=await ask({options,timeout})}return r}
-function gem(){S.gems++;$('gems').textContent=S.gems;store.save();chime();burst(.5,.42,26);
+function gem(){S.gems++;$('gems').textContent=S.gems;if(!S.keep)store.save();chime();burst(.5,.42,26);
   const f=document.createElement('div');f.className='fly';f.textContent='💎';$('stage').append(f);setTimeout(()=>f.remove(),1200)}
 function mission(t){$('mission').textContent=t}
 function setDirty(d){S.dirty=d;$('creature').style.filter=`grayscale(${d}) brightness(${1-.5*d}) drop-shadow(0 0 ${22*(1-d)}px ${S.K.glow})`}
@@ -373,16 +448,19 @@ async function scrub(sec,label,{mid,fx,confirm=true,foam=true,early=true}={}){
   await run(sec,mid);
   for(let n=0;confirm&&!over&&n<3;n++){
     await say('done_q');
-    const r=await ask({options:[YES,MORE],timeout:15000});
+    const r=await ask({options:[YES,MORE],timeout:CFG.t.done*1000});
     if(r.i!==1)break;
-    await say('more');await run(20)}
+    await say('more');await run(CFG.t.more)}
   $('ring').hidden=true;$('timer').hidden=true;S.foam=.12;$('prog').style.strokeDashoffset=295.3;
 }
 
 /* ---------- the adventure ---------- */
-async function adventure(){
+async function adventure(from){
+  const fi=Math.max(0,SECS.findIndex(s=>s[0]===from)),T_=CFG.t;
+  const on=id=>SECS.findIndex(s=>s[0]===id)>=fi&&(id==='hair'?S.hair:id==='teeth'?S.teeth:!CFG.off[id]);
+  S.keep=fi>0?{gems:S.gems,book:[...S.book],lastK:S.lastK}:null; /* a test run from the admin screen leaves the album untouched */
   const K=S.K=rnd(KINGDOMS.filter(k=>k.id!==S.lastK)),V=S.V=rnd(VILLAINS);
-  S.lastK=K.id;S.C=null;S.gloomTo=.75;S.rainbowTo=0;S.bubbleColor='#ffffff';store.save();
+  S.lastK=K.id;S.C=null;S.gloomTo=.75;S.rainbowTo=0;S.bubbleColor='#ffffff';if(!S.keep)store.save();
   const saved=new Set(S.book.map(b=>b.e));
   const fresh=CREATURES.filter(c=>!saved.has(c.e));
   const trio=pick(fresh.length>=3?fresh:CREATURES,3);
@@ -391,93 +469,119 @@ async function adventure(){
   preload(Object.keys(L).filter(id=>!/_\d+$|^k_/.test(id)).concat(['k_'+K.id,'v_'+V.i,'sp_'+si,'rq_'+riddle.i,'ra_'+riddle.i,'tr_'+T.i,'bonus_'+bonus.i],
     trio.flatMap(c=>['cn_'+c.i,'chosen_'+c.i,'soap_'+c.i,'free_'+c.i]),cols.flatMap(c=>['col_'+c.i,'colok_'+c.i]),pots.map(p=>'pot_'+p.i)));
   $('hero').hidden=true;$('creature').classList.remove('joy');mission(K.name);
+  let r;
 
-  await say('hello');
-  await say('k_'+K.id);
-  await say('v_'+V.i);
-  await say('ready');
-  let r=await askYes(15000);
-  await say(r.heard?'go_heard':'go');
+  if(on('intro')){
+    await say('hello');
+    await say('k_'+K.id);
+    await say('v_'+V.i);
+    await say('ready');
+    r=await askYes(T_.yes*1000);
+    await say(r.heard?'go_heard':'go');
+  }
 
-  await say(['who',...trio.map(c=>'cn_'+c.i)]);
-  r=await choose(trio.map(c=>({e:c.e,label:c.name,keys:c.keys})),18000);
-  if(r.i<0){r.i=Math.floor(Math.random()*3);await say('ipick')}
-  const C=S.C=trio[r.i],cg=C.f?'f':'m';$('creature').textContent=C.e;$('hero').hidden=false;setDirty(1);
-  await say('chosen_'+C.i);
+  let ci=Math.floor(Math.random()*3);
+  if(on('creature')){
+    await say(['who',...trio.map(c=>'cn_'+c.i)]);
+    r=await choose(trio.map(c=>({e:c.e,label:c.name,keys:c.keys})),T_.choice*1000);
+    if(r.i<0)await say('ipick');else ci=r.i;
+  }
+  const C=S.C=trio[ci],cg=C.f?'f':'m';$('creature').textContent=C.e;$('hero').hidden=false;setDirty(1);
+  if(on('creature'))await say('chosen_'+C.i);
 
-  mission('🧺 מתכוננים');
-  await say('prep1');
-  await scrub(60,'בגדים לסל הכביסה',{foam:false});
-  await say('prep1ok');
-  await say('prep2');
-  await scrub(75,'מכוונים את המים',{foam:false});
-  await say('prep2ok');
+  if(on('prep1')){
+    mission('🧺 מתכוננים');
+    await say('prep1');
+    await scrub(T_.prep1,'בגדים לסל הכביסה',{foam:false});
+    await say('prep1ok');
+  }
+  if(on('prep2')){
+    mission('🧺 מתכוננים');
+    await say('prep2');
+    await scrub(T_.prep2,'מכוונים את המים',{foam:false});
+    await say('prep2ok');
+  }
 
-  mission('🚿 שער המים');
-  await say('m1a');
-  await say('m1b');
-  await scrub(25,'נרטבים');
-  await say(['spell','sp_'+si]);
-  r=await ask({options:[{label:'אמרתי! 🪄',keys:spell.split(' ').filter(w=>w.length>2)}],any:true,timeout:15000});
-  S.gloomTo=.6;gem();
-  await say(r.heard?'gate_heard':'gate');
+  if(on('wet')){
+    mission('🚿 שער המים');
+    await say('m1a');
+    await say('m1b');
+    await scrub(T_.wet,'נרטבים');
+  }
+  if(on('spell')){
+    mission('🚿 שער המים');
+    await say(['spell','sp_'+si]);
+    r=await ask({options:[{label:'אמרתי! 🪄',keys:spell.split(' ').filter(w=>w.length>2)}],any:true,timeout:T_.yes*1000});
+    S.gloomTo=.6;gem();
+    await say(r.heard?'gate_heard':'gate');
+  }
+  S.gloomTo=.6;
 
-  if(S.hair){
+  if(on('hair')){
     mission('☁️ ענני הקצף');
     await say('h1');
     await say(['hcol',...cols.map(c=>'col_'+c.i)]);
-    r=await choose(cols,18000);
+    r=await choose(cols,T_.choice*1000);
     const col=cols[r.i<0?0:r.i];S.bubbleColor=col.c;
     await say('colok_'+col.i);
     await say('h2');
-    await scrub(50,'מקרצפים שיער',{mid:'hmid',fx:p=>{S.gloomTo=.6-.3*p},confirm:true});
+    await scrub(T_.hair,'מקרצפים שיער',{mid:'hmid',fx:p=>{S.gloomTo=.6-.3*p},confirm:true});
     await say('h3');
-    await scrub(35,'שוטפים שיער',{confirm:true});
+    await scrub(T_.hair2,'שוטפים שיער',{confirm:true});
     gem();
     await say('h4');
   }
 
-  mission('🧼 מבצע הצלה');
-  await say('soap_'+C.i);
-  await say('soap2_'+cg);
-  for(let i=0;i<PARTS.length;i++){
-    const from=1-i/3;
-    await say('p'+i);
-    await scrub(30,PARTS[i],{fx:q=>setDirty(from-q/3)});
-    await say('ok'+i);
-    if(i===1){
-      await say(['riddle','rq_'+riddle.i]);
-      r=await ask({options:[{label:'אני [יודעת|יודע]! 💡',keys:riddle.keys}],any:true,timeout:18000});
-      await say(r.i===0?['right','ra_'+riddle.i]:['ra_'+riddle.i,'hard']);
+  if(on('soap')){
+    mission('🧼 מבצע הצלה');
+    await say('soap_'+C.i);
+    await say('soap2_'+cg);
+    for(let i=0;i<PARTS.length;i++){
+      const from=1-i/3;
+      await say('p'+i);
+      await scrub(T_.soap,PARTS[i],{fx:q=>setDirty(from-q/3)});
+      await say('ok'+i);
+      if(i===1&&!CFG.off.riddle){
+        await say(['riddle','rq_'+riddle.i]);
+        r=await ask({options:[{label:'אני [יודעת|יודע]! 💡',keys:riddle.keys}],any:true,timeout:T_.choice*1000});
+        await say(r.i===0?['right','ra_'+riddle.i]:['ra_'+riddle.i,'hard']);
+      }
     }
+    setDirty(0);gem();burst(.5,.45,40);
+    await say('clean_'+cg);
   }
-  setDirty(0);gem();burst(.5,.45,40);
-  await say('clean_'+cg);
+  setDirty(0);
 
-  mission('⭐ '+bonus.t);
-  await say('bonus_'+bonus.i);
-  await scrub(bonus.s,bonus.t);
-  gem();
-  await say('bonus_ok');
+  if(on('bonus')){
+    mission('⭐ '+bonus.t);
+    await say('bonus_'+bonus.i);
+    await scrub(T_.bonus,bonus.t);
+    gem();
+    await say('bonus_ok');
+  }
 
-  mission('🌈 שיקוי הקשת');
-  await say('pot1');
-  await say(['potq',...pots.map(p=>'pot_'+p.i)]);
-  r=await choose(pots,18000);
-  const pot=pots[r.i<0?0:r.i];
-  await say(['pot_'+pot.i,'potok']);
-  await scrub(45,'שוטפים את הסבון',{mid:'potmid',fx:p=>{S.gloomTo=.3*(1-p);S.rainbowTo=p},confirm:true});
-  S.gloomTo=0;S.rainbowTo=1;gem();$('creature').classList.add('joy');burst(.5,.4,60);chime([523,659,784,1047,1319,1568]);
+  if(on('rinse')){
+    mission('🌈 שיקוי הקשת');
+    await say('pot1');
+    await say(['potq',...pots.map(p=>'pot_'+p.i)]);
+    r=await choose(pots,T_.choice*1000);
+    const pot=pots[r.i<0?0:r.i];
+    await say(['pot_'+pot.i,'potok']);
+    await scrub(T_.rinse,'שוטפים את הסבון',{mid:'potmid',fx:p=>{S.gloomTo=.3*(1-p);S.rainbowTo=p},confirm:true});
+    gem();
+  }
+  mission('🌈 '+K.name);
+  S.gloomTo=0;S.rainbowTo=1;$('creature').classList.add('joy');burst(.5,.4,60);chime([523,659,784,1047,1319,1568]);
   await say('free_'+C.i);
   await say(['gift_'+cg,'tr_'+T.i]);
-  S.book.push({e:C.e,t:T.e});if(S.book.length>60)S.book.shift();store.save();
-  await say('towel');
-  if(S.teeth){
+  S.book.push({e:C.e,t:T.e});if(S.book.length>60)S.book.shift();if(!S.keep)store.save();
+  if(on('towel'))await say('towel');
+  if(on('teeth')){
     mission('🦷 פניני החיוך');
     await say('teeth1');
-    await scrub(45,'מכינים מברשת ומשחה',{foam:false,confirm:false});
+    await scrub(T_.teeth0,'מכינים מברשת ומשחה',{foam:false,confirm:false});
     const T3=['שיניים למעלה','שיניים למטה','מבפנים ולשון'];
-    for(let i=0;i<3;i++){await say('teeth'+(i+2));await scrub(40,T3[i],{foam:false,confirm:false,early:false})}
+    for(let i=0;i<3;i++){await say('teeth'+(i+2));await scrub(T_.teeth,T3[i],{foam:false,confirm:false,early:false})}
     gem();
     await say('teeth5');
   }
@@ -488,7 +592,7 @@ async function adventure(){
 }
 
 /* ---------- screens ---------- */
-function show(id){for(const s of['home','game','end'])$(s).hidden=s!==id;if(id!=='game'&&D&&D.active())D.stop().catch(()=>{});if(id==='home')renderHome()}
+function show(id){for(const s of['home','game','end','admin'])$(s).hidden=s!==id;if(id!=='game'&&D&&D.active())D.stop().catch(()=>{});if(id==='home')renderHome();if(id==='admin')renderAdmin()}
 function renderHome(){
   $('name').value=S.name||'';$('gGirl').setAttribute('aria-pressed',S.girl);$('gBoy').setAttribute('aria-pressed',!S.girl);
   $('teethBtn').setAttribute('aria-pressed',S.teeth);$('teethBtn').textContent=S.teeth?'🦷 מצחצחים שיניים בסוף':'🦷 היום בלי צחצוח שיניים';$('hairBtn').setAttribute('aria-pressed',S.hair);$('hairBtn').textContent=S.hair?'🧴 היום חופפים שיער':'🚿 היום בלי חפיפת שיער';
@@ -501,23 +605,87 @@ function status(){const el=$('status');if(!el)return;
   const out=S.ctts||S.heVoice||(synth&&!S.voicesKnown)?'🔊 הפיה מדברת עברית':'🔇 לא נמצא במכשיר קול בעברית, הטקסט יוצג על המסך';
   const inn=S.canListen?'🎤 הפיה מקשיבה לדיבור':'👆 בדפדפן הזה עונים בלחיצה על כפתורים';
   el.textContent=out+' · '+inn}
-function quit(){S.token++;skipSpeech();cancelWait();S.scrub=null;S.foam=.12;S.gloomTo=.15;S.rainbowTo=0;choices.replaceChildren();setMic(false)}
+function quit(){if(S.keep){Object.assign(S,S.keep);S.keep=null;store.save()}S.token++;skipSpeech();cancelWait();S.scrub=null;S.foam=.12;S.gloomTo=.15;S.rainbowTo=0;choices.replaceChildren();setMic(false)}
 $('gGirl').onclick=()=>{S.girl=true;store.save();renderHome()};
 $('gBoy').onclick=()=>{S.girl=false;store.save();renderHome()};
 $('teethBtn').onclick=()=>{S.teeth=!S.teeth;store.save();renderHome()};
 $('hairBtn').onclick=()=>{S.hair=!S.hair;store.save();renderHome()};
 $('name').oninput=e=>{S.name=e.target.value.trim();store.save()};
-$('exitBtn').onclick=()=>{quit();show('home')};
-$('againBtn').onclick=()=>{quit();show('home')};
+$('exitBtn').onclick=()=>{quit();show(S.back||'home')};
+$('againBtn').onclick=()=>{quit();show(S.back||'home')};
 $('bubble').onclick=()=>skipSpeech();
-$('startBtn').onclick=()=>{
+function begin(from){
+  S.back=from?'admin':'home';
   startDictation();quit();chime([659,784,1047]);warmMic();
   try{player.src=SILENT;const u=player.play();u&&u.catch&&u.catch(()=>{})}catch(e){}
   try{if(synth&&!S.ctts){synth.cancel();synth.speak(new SpeechSynthesisUtterance(' '))}}catch(e){}
   try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}
   $('gems').textContent=S.gems;show('game');
-  adventure().catch(e=>{if(e!==ABORT){console.error(e);show('home')}});
-};
+  adventure(from).catch(e=>{if(e!==ABORT){console.error(e);show(S.back||'home')}});
+}
+$('startBtn').onclick=()=>begin();
+
+/* ---------- admin screen ---------- */
+/* inside a Claude artifact the settings and notes live in the artifact's shared data, so they reach every device; elsewhere they stay on this device */
+let DB=null,dbQ=Promise.resolve(),syncMsg=inArtifact?'מתחבר לשמירה המשותפת…':'ההגדרות נשמרות במכשיר הזה בלבד';
+const syncNote=m=>{syncMsg=m;const e=$('admSync');if(e)e.textContent=m};
+const dbFail=e=>{syncNote(e&&e.code==='invalid_argument'?'אין הרשאה לשמור במשותף. השינויים נשמרים במכשיר הזה בלבד':'השמירה המשותפת לא זמינה כרגע. השינויים נשמרים במכשיר הזה')};
+function push(path,data){saveLocal();if(!DB)return;dbQ=dbQ.then(()=>DB.doc(path).set(data)).then(()=>syncNote('✓ נשמר, ומתעדכן בכל המכשירים'),dbFail)}
+const saveCfg=()=>push('admin/config',{off:CFG.off,t:CFG.t});
+const saveNotes=()=>push('admin/notes',{notes:NOTES});
+const adminIdle=()=>!$('admin').hidden&&!(document.activeElement&&document.activeElement.tagName==='INPUT');
+if(inArtifact)window.claude.use('db').then(db=>{
+  if(!db)return syncNote('ההגדרות נשמרות במכשיר הזה בלבד');DB=db;
+  const slow=setTimeout(()=>syncNote('עוד לא הצלחתי להגיע לשמירה המשותפת. מוצגות ההגדרות מהמכשיר הזה'),10000);
+  const sub=(path,apply)=>db.doc(path).onSnapshot(s=>{
+    if(!s.metadata.fromCache){clearTimeout(slow);syncNote('✓ מחובר: ההגדרות משותפות לכל המכשירים')}
+    if(s.metadata.hasPendingWrites||!s.exists)return;
+    apply(s.data());saveLocal();if(adminIdle())renderAdmin()},e=>{clearTimeout(slow);dbFail(e)});
+  sub('admin/config',applyCfg);sub('admin/notes',d=>applyNotes(d&&d.notes));
+}).catch(()=>syncNote('ההגדרות נשמרות במכשיר הזה בלבד'));
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+async function playLine(id){skipSpeech();const ok=await playClip(id);if(!ok)speak(tx(L[id][1]))}
+function numField(key,label){const f=el('label','fld');f.append(el('span','',label));const i=el('input');i.type='number';i.min=3;i.max=900;i.inputMode='numeric';i.value=CFG.t[key];
+  i.onchange=()=>{const v=Math.round(+i.value);if(!(v>=3&&v<=900)){i.value=CFG.t[key];return}CFG.t[key]=v;saveCfg()};f.append(i);return f}
+function lineRow(id){const r=el('div','ln'+(NOTES[id]?' flag':''));
+  const b=el('button','play','▶');b.type='button';b.setAttribute('aria-label','להשמיע');b.onclick=()=>playLine(id);
+  const t=el('div','tx',tx(L[id][1]));t.append(el('small','',id));
+  const n=el('input');n.type='text';n.maxLength=300;n.placeholder='הערה: מה לא נשמע טוב?';n.value=NOTES[id]||'';n.setAttribute('aria-label','הערה על המשפט');
+  n.onchange=()=>{const v=n.value.trim();if(v)NOTES[id]=v;else delete NOTES[id];r.classList.toggle('flag',!!v);saveNotes();renderNotes()};
+  r.append(b,t,n);return r}
+function renderNotes(){const ids=Object.keys(NOTES),o=$('admNotes');$('admNoteN').textContent=ids.length;o.replaceChildren();
+  if(!ids.length){const p=el('p','hint','עוד אין הערות. הערה שנכתבת מתחת למשפט תופיע כאן.');o.append(p)}
+  ids.forEach(id=>o.append(el('li','',tx(L[id][1])+' ← '+NOTES[id])));$('admCopy').hidden=!ids.length}
+const openSecs=new Set();
+function renderAdmin(){
+  $('admSync').textContent=syncMsg;const box=$('admSecs');box.replaceChildren();const used=new Set();
+  const section=(id,name,ids)=>{
+    const isOn=id==='hair'?S.hair:id==='teeth'?S.teeth:!CFG.off[id],fixed=id==='intro'||id==='creature'||id==='misc';
+    const d=el('details','sec'+(isOn?'':' off'));d.open=openSecs.has(id);d.ontoggle=()=>d.open?openSecs.add(id):openSecs.delete(id);
+    const s=el('summary');s.append(el('span','nm',name),el('span','cnt',ids.length+' משפטים'));
+    if(!fixed){const t=el('button','tog',isOn?'פועל':'כבוי');t.type='button';t.setAttribute('aria-pressed',isOn);
+      t.onclick=e=>{e.preventDefault();e.stopPropagation();
+        if(id==='hair'){S.hair=!S.hair;store.save()}else if(id==='teeth'){S.teeth=!S.teeth;store.save()}
+        else{if(CFG.off[id])delete CFG.off[id];else CFG.off[id]=true;saveCfg()}renderAdmin()};s.append(t)}
+    const body=el('div','secbody');
+    (SEC_T[id]||[]).forEach(([k,lab])=>body.append(numField(k,lab+' (שניות)')));
+    if(id!=='misc'&&id!=='riddle'){const g=el('button','mini go','▶ לשחק מהשלב הזה');g.type='button';g.onclick=()=>begin(id);const w=el('div','row');w.append(g);body.append(w)}
+    if(id==='riddle')body.append(el('p','hint','החידה נשאלת באמצע שלב ההסתבנות.'));
+    if(id==='hair'||id==='teeth')body.append(el('p','hint','זה אותו מתג שבמסך הראשי, והוא נשמר במכשיר הזה.'));
+    ids.forEach(i=>body.append(lineRow(i)));d.append(s,body);box.append(d)};
+  SECS.forEach(([id,name])=>{const ids=Object.keys(L).filter(k=>SEC_LINES[id].test(k));ids.forEach(k=>used.add(k));section(id,name,ids)});
+  section('misc','💬 משפטים כלליים',Object.keys(L).filter(k=>!used.has(k)));
+  const g=$('admGen');g.replaceChildren();GEN_T.forEach(([k,lab])=>g.append(numField(k,lab)));
+  renderNotes()}
+$('adminBtn').onclick=()=>show('admin');
+$('admBack').onclick=()=>{skipSpeech();show('home')};
+$('admCopy').onclick=()=>{const t=Object.keys(NOTES).map(id=>id+' | '+tx(L[id][1])+' | '+NOTES[id]).join('\n');
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{$('admCopy').textContent='✓ הועתק'},()=>{$('admCopy').textContent='ההעתקה לא הצליחה'})};
+let armed=null;
+function twoStep(btn,label,act){btn.onclick=()=>{if(armed!==btn){armed=btn;btn.textContent='בטוח? לחיצה נוספת לאישור';setTimeout(()=>{if(armed===btn){armed=null;btn.textContent=label}},4000);return}
+  armed=null;btn.textContent=label;act()}}
+twoStep($('admReset'),'להחזיר את ההגדרות לברירת המחדל',()=>{applyCfg(null);saveCfg();renderAdmin()});
+twoStep($('admAlbum'),'לאפס אלבום ואבני חן',()=>{S.gems=0;S.book=[];store.save();$('admAlbum').textContent='✓ האלבום אופס'});
 $('shareBtn').onclick=async()=>{
   const data={title:'ממלכת הבועות',text:'משחק מקלחת קסום בעברית, עם פיה שמדברת ומקשיבה 🧚‍♀️🫧',url:location.href};
   try{if(navigator.share){await navigator.share(data);return}}catch(e){if(e&&e.name==='AbortError')return}
